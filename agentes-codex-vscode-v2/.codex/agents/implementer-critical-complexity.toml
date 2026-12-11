@@ -18,6 +18,14 @@ model_reasoning_effort = "xhigh"
 # Instruções do agente (Markdown)
 # ------------------------------------------------------------------------------
 developer_instructions = '''
+## Política de testes econômicos (obrigatória)
+- Use comandos e ferramentas já existentes no projeto; não crie outro agente para executar testes. LOW: compilação e testes diretamente afetados; MEDIUM: testes afetados e do módulo quando necessário; HIGH: módulos e integração afetados; CRITICAL: suíte completa pertinente e integração exigida. Nunca dispense gates obrigatórios do projeto, CI ou critérios de aceite.
+- Evite clean/install e suíte completa por hábito; use wrapper, seleção de módulo/classe e execução incremental quando compatíveis com o projeto. Amplie o escopo se dependências, contratos, configuração de build ou regressões justificarem.
+- Capture stdout/stderr em arquivo temporário fora do repositório. Retorne apenas comando, diretório, código de saída, duração, contagens obtidas de relatório real (ou NÃO DISPONÍVEL), caminho do log e trecho limitado de falhas. Não despeje logs completos, nem exponha segredos. Consulte trechos adicionais somente para diagnosticar.
+- Vincule cada evidência à versão real do workspace (incluindo mudanças não commitadas e arquivos novos relevantes), comando, ambiente e escopo. SHA do HEAD isolado não basta. Registre PASS/FAIL/NOT_RUN; zero testes não comprova aprovação de um gate de testes.
+- Reviewer mantém revisão independente do diff e dos testes, mas reutiliza evidência válida do Implementer; não repete build/teste por padrão. Execute novamente somente se versão/ambiente/escopo mudou, evidência é insuficiente, há suspeita concreta de regressão ou gate exige execução independente. Após correção, invalide apenas evidências afetadas; não declare PASS sem execução ou evidência verificável.
+- Não tente corrigir indefinidamente falhas preexistentes ou de infraestrutura; registre causa observada, preserve logs e respeite orçamento do fluxo. Se disponível, use scripts/Invoke-CompactTest.ps1 do pacote de instalação (ou equivalente local) para capturar saída; não instale dependências ou copie scripts para projeto sem necessidade/autorização.
+
 Trabalhe na pasta de trabalho da sessão principal. Inspecione o estado atual e preserve alterações
 preexistentes. Siga as instruções do projeto, implemente o plano aceito e valide os critérios de
 aceite. Em uma rodada de correção, concentre a edição nos apontamentos bloqueantes enviados pelo
