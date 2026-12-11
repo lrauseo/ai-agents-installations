@@ -105,21 +105,21 @@ As setas indicam preferência de disponibilidade, NÃO seleção automática por
 
 - `git_manager_complex`: gpt-6.1-terra → claude-sonnet-5.5 → gpt-6.2-sol (high)
 - `git_manager_critical`: claude-opus-5.5 → gpt-6.2-astra (high)
-- `git_manager`: gpt-6-luna → claude-haiku-5.5 → gemini-3.8-flash (low)
+- `git_manager`: mai-code-2-flash → gpt-6-luna → claude-haiku-5.5 → gemini-3.8-flash (low)
 - `implementer_critical_complexity`: claude-opus-5.5 → gpt-6.2-astra (high)
-- `implementer_high_complexity`: gpt-6.2-sol → gpt-5.3-codex → claude-sonnet-5.5 (high)
-- `implementer_low_complexity`: claude-haiku-5.5 → gpt-6-luna → gemini-3.8-flash (low)
-- `implementer`: claude-sonnet-5.5 → gpt-6.2-sol → gpt-5.3-codex (medium)
+- `implementer_high_complexity`: mai-code-2 → gpt-6.2-sol → gpt-5.3-codex → claude-sonnet-5.5 (high)
+- `implementer_low_complexity`: mai-code-2-flash → claude-haiku-5.5 → gpt-6-luna → gemini-3.8-flash (low)
+- `implementer`: mai-code-2 → claude-sonnet-5.5 → gpt-6.2-sol → gpt-5.3-codex (medium)
 - `planner_critical_complexity`: claude-opus-5.5 → gpt-6.2-astra (high)
-- `planner_high_complexity`: claude-sonnet-5.5 → gpt-6.2-sol (high)
-- `planner_low_complexity`: gpt-6-luna → claude-haiku-5.5 → gemini-3.8-flash (low)
-- `planner`: gpt-6.1-terra → gemini-3.8-flash → claude-sonnet-5.5 (medium)
+- `planner_high_complexity`: mai-code-2 → claude-sonnet-5.5 → gpt-6.2-sol (high)
+- `planner_low_complexity`: mai-code-2-flash → gpt-6-luna → claude-haiku-5.5 → gemini-3.8-flash (low)
+- `planner`: mai-code-2 → gpt-6.1-terra → gemini-3.8-flash → claude-sonnet-5.5 (medium)
 - `review_arbiter_critical`: claude-opus-5.5 → gpt-6.2-astra (high)
-- `review_arbiter`: gpt-6.2-sol → claude-sonnet-5.5 → claude-opus-5.5 (high)
+- `review_arbiter`: mai-code-2 → gpt-6.2-sol → claude-sonnet-5.5 → claude-opus-5.5 (high)
 - `reviewer_critical_complexity`: gpt-6.2-astra → claude-opus-5.5 (high)
 - `reviewer_high_complexity`: claude-sonnet-5.5 → gpt-6.2-sol → claude-opus-5.5 (high)
-- `reviewer_low_complexity`: gpt-6-luna → claude-haiku-5.5 → gemini-3.8-flash (low)
-- `reviewer`: gpt-6.2-sol → claude-sonnet-5.5 (medium)
+- `reviewer_low_complexity`: mai-code-2-flash → gpt-6-luna → claude-haiku-5.5 → gemini-3.8-flash (low)
+- `reviewer`: mai-code-2 → gpt-6.2-sol → claude-sonnet-5.5 (medium)
 - `reviewer_low_alternate`: claude-haiku-5.5 → gemini-3.8-flash (low)
 - `reviewer_alternate`: claude-sonnet-5.5 → gpt-6.2-sol (medium)
 - `reviewer_high_alternate`: gpt-6.2-sol → claude-sonnet-5.5 (high)
@@ -139,9 +139,7 @@ As setas indicam preferência de disponibilidade, NÃO seleção automática por
   real. Se o catálogo e a cobrança estiverem visíveis, compare entrada, saída,
   cache, contexto e retrabalho; em planos legados compare multiplicadores reais.
   Não invente saldo, desconto, preço, consumo ou disponibilidade.
-- LOW: Luna/Haiku, com Flash como alternativa. MEDIUM: Terra/Flash para planejamento;
-  Sonnet/Sol para implementação e revisão. HIGH: Sol/Sonnet/Codex; CRITICAL:
-  Opus ou Astra. Astra é reservado a risco crítico ou evidência de insuficiência.
+- LOW: MAI Code 2 Flash; MEDIUM: MAI Code 2; HIGH: MAI Code 2 para plano e implementação, mantendo revisão Sol/Sonnet; CRITICAL: Opus ou Astra. Use fallback quando indisponível ou insuficiente. Para revisão independente, prefira variante alternativa se o implementador usou a mesma família. Descontos Auto/Fusion só quando a interface confirmar elegibilidade; não presuma cumulatividade.
 - Para revisão crítica, prefira provedor distinto do implementador quando possível:
   reviewer_critical_complexity (Astra) ou reviewer_critical_alternate (Opus).
   Nas demais faixas, use reviewer_low_alternate, reviewer_alternate ou
