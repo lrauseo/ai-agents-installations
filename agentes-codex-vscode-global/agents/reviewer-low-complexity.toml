@@ -11,7 +11,7 @@ description = "Revisa a mudança efetiva em relação ao pedido e emite um parec
 # ------------------------------------------------------------------------------
 # Configuração do modelo
 # ------------------------------------------------------------------------------
-model = "gpt-6.2-sol"
+model = "gpt-6-luna"
 model_reasoning_effort = "low"
 
 # ------------------------------------------------------------------------------

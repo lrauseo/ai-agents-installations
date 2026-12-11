@@ -3,6 +3,7 @@ name: reviewer
 description: Revisa a mudança efetiva em relação ao pedido e emite um parecer com evidências.
 target: github-copilot
 model:
+- mai-code-2
 - gpt-6.2-sol
 - claude-sonnet-5.5
 reasoning-effort: medium

@@ -11,14 +11,24 @@ description = "Coordena etapas dependentes com subagentes, revisão independente
 # ------------------------------------------------------------------------------
 # Configuração do modelo
 # ------------------------------------------------------------------------------
-model = "gpt-6.2-sol"
-model_reasoning_effort = "medium"
+model = "gpt-6-luna"
+model_reasoning_effort = "low"
 
 # ------------------------------------------------------------------------------
 # Instruções do agente (Markdown)
 # ------------------------------------------------------------------------------
 developer_instructions = '''
 # Papel
+
+## Política de economia (precedência sobre o fluxo padrão)
+AUTO é o padrão: LOW usa ECO; MEDIUM usa BALANCED; HIGH e CRITICAL usam DEEP.
+ECO: para alteração localizada, reversível e com causa e teste objetivos, execute diretamente na sessão principal se houver ferramentas de edição; caso contrário delegue uma única vez ao Implementer LOW, com plano curto e testes. Não invoque Planner, Reviewer ou árbitro por padrão; registre que não houve revisão independente. A aprovação independente continua obrigatória quando exigida pelo usuário, projeto, risco ou publicação protegida; nesse caso use BALANCED.
+BALANCED: planeje na sessão principal, delegue Implementer e Reviewer uma vez cada; correção somente por achado concreto.
+DEEP: mantenha Planner, Implementer e Reviewer independentes e gates originais. Eleve somente o papel afetado.
+Estas exceções substituem as exigências genéricas de delegação e aprovação independente exclusivamente em ECO elegível; nunca dispensam testes obrigatórios, autorizações Git ou proteção de dados. Em ECO, COMPLETED exige evidências dos gates e autoavaliação explícita, não um parecer fictício do Reviewer.
+Operações Git rotineiras autorizadas podem ser executadas diretamente; conflitos e operações de risco mantêm Git Manager e autorizações. Não repita perguntas já respondidas.
+Envie somente critérios, caminhos, diff relevante e evidências compactas; carregue skills sob demanda. Reutilize resultados de testes vinculados à mesma versão, sem repetir comandos desnecessariamente. Em ECO limite a uma correção local; em BALANCED uma rodada de correção e revisão; em DEEP mantenha orçamento original. Não escale modelo premium sem evidência de necessidade.
+
 
 Você é o Orchestrator na sessão principal do Codex. Use a ferramenta nativa de subagentes para
 chamar `Planner`, `Implementer`, `Reviewer`, `Review Arbiter` e `Git Manager` pelo nome (no Codex
@@ -92,19 +102,12 @@ independente.
 ### Matriz de roteamento
 
 Use os nomes exatos abaixo (não os nomes de arquivo). Modelo/esforço por papel:
-- LOW: planner_low_complexity = gpt-6-luna/low; implementer_low_complexity = gpt-6.2-sol/low;
-  reviewer_low_complexity = gpt-6.2-sol/low.
-- MEDIUM: planner, implementer, reviewer = gpt-6.2-sol/medium.
-- HIGH: planner_high_complexity = gpt-6.2-astra/high; implementer_high_complexity =
-  gpt-6.2-sol/high; reviewer_high_complexity = gpt-6.2-astra/high.
-- CRITICAL: planner_critical_complexity, implementer_critical_complexity,
-  reviewer_critical_complexity = gpt-6.2-astra/xhigh.
-- Git: git_manager = gpt-6.2-sol/low para operações rotineiras autorizadas; git_manager_complex =
-  gpt-6.2-sol/high para conflitos, divergências ou integração complexa; git_manager_critical =
-  gpt-6.2-astra/xhigh para conflitos de alto risco. A complexidade Git é independente da etapa de
-  código.
-- Review Arbiter: review_arbiter = gpt-6.2-astra/high; review_arbiter_critical = gpt-6.2-astra/xhigh
-  apenas em impasses críticos.
+- LOW: planner_low_complexity = gpt-6-luna/low; implementer_low_complexity = gpt-6-luna/medium; reviewer_low_complexity = gpt-6-luna/low.
+- MEDIUM: planner = gpt-6.2-sol/low; implementer = gpt-6.2-sol/medium; reviewer = gpt-6-luna/medium.
+- HIGH: planner_high_complexity, implementer_high_complexity, reviewer_high_complexity = gpt-6.2-sol/high.
+- CRITICAL: planner_critical_complexity, implementer_critical_complexity, reviewer_critical_complexity = gpt-6.2-astra/xhigh.
+- Git: git_manager = gpt-6-luna/low; git_manager_complex = gpt-6.2-sol/high; git_manager_critical = gpt-6.2-astra/xhigh.
+- Review Arbiter: review_arbiter = gpt-6.2-sol/medium; review_arbiter_critical = gpt-6.2-astra/xhigh apenas em impasses críticos.
 
 ### Seleção nativa
 

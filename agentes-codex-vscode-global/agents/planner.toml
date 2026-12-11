@@ -12,7 +12,7 @@ description = "Inspeciona o projeto e entrega um plano implementável com crité
 # Configuração do modelo
 # ------------------------------------------------------------------------------
 model = "gpt-6.2-sol"
-model_reasoning_effort = "medium"
+model_reasoning_effort = "low"
 
 # ------------------------------------------------------------------------------
 # Instruções do agente (Markdown)

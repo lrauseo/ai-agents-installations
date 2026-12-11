@@ -11,7 +11,7 @@ description = "Gerencia branches, pull requests e conflitos autorizados."
 # ------------------------------------------------------------------------------
 # Configuração do modelo
 # ------------------------------------------------------------------------------
-model = "gpt-6.2-sol"
+model = "gpt-6-luna"
 model_reasoning_effort = "low"
 
 # ------------------------------------------------------------------------------

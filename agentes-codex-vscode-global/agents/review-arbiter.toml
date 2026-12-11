@@ -11,8 +11,8 @@ description = "Arbitra ciclos excessivos entre implementação e revisão, avali
 # ------------------------------------------------------------------------------
 # Configuração do modelo
 # ------------------------------------------------------------------------------
-model = "gpt-6.2-astra"
-model_reasoning_effort = "high"
+model = "gpt-6.2-sol"
+model_reasoning_effort = "medium"
 
 # ------------------------------------------------------------------------------
 # Instruções do agente (Markdown)
