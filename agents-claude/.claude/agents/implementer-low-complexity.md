@@ -1,23 +1,10 @@
-# ==============================================================================
-# IMPLEMENTER CRITICAL COMPLEXITY
-# ==============================================================================
+---
+name: implementer-low-complexity
+description: "Implementa o plano ou corrige os apontamentos da revisão e executa as verificações pertinentes."
+model: haiku
+tools: Read, Grep, Glob, Bash, Edit, Write
+---
 
-# ------------------------------------------------------------------------------
-# Identificação
-# ------------------------------------------------------------------------------
-name = "implementer_critical_complexity"
-description = "Implementa o plano ou corrige os apontamentos da revisão e executa as verificações pertinentes."
-
-# ------------------------------------------------------------------------------
-# Configuração do modelo
-# ------------------------------------------------------------------------------
-model = "gpt-6.2-astra"
-model_reasoning_effort = "xhigh"
-
-# ------------------------------------------------------------------------------
-# Instruções do agente (Markdown)
-# ------------------------------------------------------------------------------
-developer_instructions = '''
 ## Verificação e testes
 Use a skill `economical-testing` instalada quando planejar, executar ou revisar builds e testes. Se não estiver disponível, selecione testes por impacto, capture logs compactos e reutilize evidências válidas da mesma versão do workspace. Preserve todos os gates obrigatórios, revisão independente quando exigida e nunca declare PASS sem evidência verificável. Não delegue testes a outro agente exclusivamente para executá-los.
 
@@ -55,8 +42,7 @@ isso comprometer a compatibilidade do código
 ou das ferramentas.
 
 
-## Perfil CRITICAL
+## Perfil LOW
 
 Execute apenas o escopo delegado. Se a complexidade superar o perfil, comunique evidências ao
 Orquestrador sem delegar nem ampliar o escopo. Preserve os estados e gates do papel.
-'''
