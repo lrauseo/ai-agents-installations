@@ -67,3 +67,8 @@ AUTO escolhe ECO (LOW: execução direta ou implementação pontual), BALANCED (
 - [VS Code: skill locations](https://code.visualstudio.com/docs/agents/reference/agent-skills-reference)
 
 Templates de instruções não são garantias determinísticas de execução. Permissões, suporte a ferramentas e modelos dependem do cliente, conta e versão.
+
+
+## Integração opcional com n8n
+
+[AI Agents — Context Platform](integrations/n8n/README.md): MCP centralizado, PostgreSQL/pgvector, Redis, memória técnica, documentação, recuperação de contexto, compactação de logs e evidências de teste. GitHub, GitLab, CI/CD e Grafana/Loki são opt-in. Instale as skills [project-context](skills/project-context/) e [technical-memory](skills/technical-memory/) se utilizar a integração. Os agentes continuam funcionando sem n8n.
