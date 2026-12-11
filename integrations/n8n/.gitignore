@@ -1,4 +1,2 @@
 .env
-__pycache__/
-*.pyc
-.provision-state.json
+service/target/

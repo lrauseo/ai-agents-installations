@@ -1,6 +1,6 @@
 # AI Agents — Context Platform (n8n)
 
-Integração **opcional** para Codex, Copilot e Claude Code. Não altera os pacotes nativos nem exige provedores Git ou observabilidade. O n8n é a interface MCP e orquestra workflows; um serviço Python determinístico isola persistência, autorização, ranking, cache e adaptadores. Não há AI Agent node nem chamadas a APIs pagas de LLM.
+Integração **opcional** para Codex, Copilot e Claude Code. Não altera os pacotes nativos nem exige provedores Git ou observabilidade. O n8n é a interface MCP e orquestra workflows; um serviço Java 27 com Quarkus 4.0.2 isola persistência, autorização, ranking, cache e adaptadores. Não há AI Agent node nem chamadas a APIs pagas de LLM.
 
 ```mermaid
 flowchart LR
@@ -26,12 +26,23 @@ flowchart LR
 - GitHub e GitLab opcionais, metadados por SHA e caminhos alterados; CI opcional (Actions, Pipelines ou evidência informada por outro CI); Loki opcional com seletor fixado pelo operador, 15 min e 200 entradas. Grafana pode ser usado como proxy Loki configurado pelo administrador, não é provisionado.
 - Métricas operacionais, sem acesso às cobranças do Codex/Copilot/Claude. Roteamento de modelos fica no harness existente; não implementamos proxy de LLM ou coleta de billing específica de provedores.
 
+## Runtime da Context API
+
+A API roda em Temurin 27 com Quarkus REST, JDBC e Redis. O build Maven gera um fast JAR. A imagem final usa somente o JRE, roda com UID 10001 e limita pools de conexões e threads. A JVM usa Serial GC, considera dois processadores e limita o heap a 50% da memória detectada. O Compose limita o container a 384 MiB por padrão, ajustáveis em `CONTEXT_API_MEMORY_LIMIT`.
+
+O serviço mantém /health, /v1/{operation}, o hostname context-api:8080, o schema existente e o contrato dos workflows. Ao atualizar um deploy existente, preserve o volume context-db e recrie apenas o serviço context-api com a imagem atualizada.
+
 ## Instalação na VPS que já hospeda n8n
 
 1. Clone a branch/versão aprovada. Entre em `integrations/n8n`. Identifique a rede Docker existente à qual o container n8n está conectado (`docker network ls`, `docker inspect <container>`). Não altere o compose do n8n atual. Não publique a API, Postgres ou Redis na internet.
 2. Copie `.env.example` para `.env`, mantenha fora do Git (chmod 600), defina N8N_NETWORK e três segredos independentes hexadecimais de 32 bytes (`openssl rand -hex 32`). Configure PROJECTS_JSON com IDs permitidos. Use uma implantação separada para cada fronteira de confiança: tokens autorizam todos os projetos listados. Não compartilhe dados corporativos sem permissão.
 3. Execute `docker compose config --quiet`, `docker compose up -d --build`. O volume Postgres é separado do banco do n8n; Redis é cache descartável. O SQL de inicialização roda apenas no volume novo. Para bancos existentes, aplique schema.sql com administrador e configure um usuário restrito (SELECT/INSERT/UPDATE nas tabelas; USAGE schema). Adapte o compose sem reutilizar credenciais privilegiadas. Faça backups e fixe digests/versões antes de produção.
-4. Teste `docker compose exec context-api python -m unittest test_core`. Verifique /health a partir da rede compartilhada. Execute o smoke **somente no projeto demo**: `docker compose exec context-api python -` com o conteúdo de scripts/smoke.py via stdin (ou copie o arquivo para container de teste). O smoke cria registros sintéticos. Não use no projeto de produção.
+4. O build da imagem roda os testes Maven. Verifique /health a partir da rede compartilhada. Execute o smoke **somente em uma implantação de teste com o projeto demo permitido**, pois ele grava fixtures sintéticas e mantém a revisão criada para inspeção:
+
+   ```bash
+   docker compose exec context-api java -cp '/app/app/*:/app/lib/main/*' io.lrsoftwares.context.Smoke
+   ```
+
 5. Para embeddings semânticos, configure OLLAMA_URL como endpoint de um Ollama confiável e OLLAMA_MODEL após baixar o modelo localmente. A API falha explicitamente quando o modelo está indisponível; não faz fallback silencioso. Sem Ollama, o ranking é lexical + hash vetorial.
 
 ## Criar projeto no n8n e importar os workflows
@@ -42,12 +53,15 @@ Pré-requisitos: versão do n8n com MCP Server Trigger v2, Call n8n Workflow Too
 
 ### Provisionamento por API (n8n recente)
 
-Crie uma chave da API no próprio n8n, com escopos mínimos para listar/criar projetos e workflows. Configure `N8N_URL` e `N8N_API_KEY` **no terminal local**, não em chat nem no Git. Execute:
+Crie uma chave da API no próprio n8n, com escopos mínimos para listar/criar projetos e workflows. Configure `N8N_URL` e `N8N_API_KEY` **no terminal local**, não em chat nem no Git. A partir de `integrations/n8n`, com JDK 27 e Maven, execute:
 
 ```bash
-python scripts/provision.py --dry-run
-python scripts/provision.py --project-only
+mvn -f service/pom.xml verify
+java -cp "service/target/quarkus-app/app/*:service/target/quarkus-app/lib/main/*" io.lrsoftwares.context.Provision --dry-run
+java -cp "service/target/quarkus-app/app/*:service/target/quarkus-app/lib/main/*" io.lrsoftwares.context.Provision --project-only
 ```
+
+No PowerShell e CMD, use `;` no lugar de `:` entre as duas entradas do classpath.
 
 Se o projeto já existir, use N8N_PROJECT_ID para selecioná-lo. No projeto, crie quatro credentials:
 - **Agent Context API Read** e **Agent Context API Write** (Header Auth; name Authorization; value Bearer <respectivo CONTEXT_*_TOKEN>).
@@ -56,10 +70,10 @@ Se o projeto já existir, use N8N_PROJECT_ID para selecioná-lo. No projeto, cri
 Defina N8N_READ_API_CREDENTIAL_ID, N8N_MCP_READ_CREDENTIAL_ID e, para habilitar escrita, N8N_WRITE_API_CREDENTIAL_ID, N8N_MCP_WRITE_CREDENTIAL_ID. Use os IDs reais, não os valores secretos. Execute:
 
 ```bash
-python scripts/provision.py --include-write
+java -cp "service/target/quarkus-app/app/*:service/target/quarkus-app/lib/main/*" io.lrsoftwares.context.Provision --include-write
 ```
 
-O script cria os subworkflows, resolve IDs no gateway e importa tudo inativo. Sem --include-write instala só leitura. Não sobrescreve workflows existentes; em caso de interrupção, inspecione as criações antes de continuar. A API projectId no POST /workflows precisa ser suportada pela versão instalada; se não for, importe pela interface. Veja [API n8n](https://docs.n8n.io/api/api-reference/).
+O utilitário cria os subworkflows, resolve IDs no gateway e importa tudo inativo. Sem --include-write instala só leitura. Não sobrescreve workflows existentes; em caso de interrupção, inspecione as criações antes de continuar. A API projectId no POST /workflows precisa ser suportada pela versão instalada; se não for, importe pela interface. Veja [API n8n](https://docs.n8n.io/api/api-reference/).
 
 ### Importação manual
 

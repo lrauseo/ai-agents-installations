@@ -21,9 +21,10 @@ services:
     networks: [context-private]
   context-api:
     build: ./service
+    mem_limit: ${CONTEXT_API_MEMORY_LIMIT:-384m}
     env_file: .env
     environment:
-      DATABASE_URL: postgresql://context:${CONTEXT_DB_PASSWORD}@context-postgres:5432/agent_context
+      DB_JDBC_URL: jdbc:postgresql://context-postgres:5432/agent_context?connectTimeout=5&socketTimeout=12&options=-c%20statement_timeout%3D10000
       REDIS_URL: redis://context-redis:6379/0
     depends_on:
       context-postgres:
