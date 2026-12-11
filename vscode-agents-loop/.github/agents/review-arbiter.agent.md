@@ -4,6 +4,7 @@ description: Arbitra ciclos excessivos entre implementação e revisão, avalia 
   humana quando necessário.
 target: github-copilot
 model:
+- mai-code-2
 - gpt-6.2-sol
 - claude-sonnet-5.5
 - claude-opus-5.5

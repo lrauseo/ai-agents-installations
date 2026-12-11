@@ -3,6 +3,7 @@ name: planner
 description: Inspeciona o projeto e entrega um plano implementável com critérios de aceite e verificações.
 target: github-copilot
 model:
+- mai-code-2
 - gpt-6.1-terra
 - gemini-3.8-flash
 - claude-sonnet-5.5

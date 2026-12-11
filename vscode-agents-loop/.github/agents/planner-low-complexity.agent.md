@@ -3,6 +3,7 @@ name: planner_low_complexity
 description: Inspeciona o projeto e entrega um plano implementável com critérios de aceite e verificações.
 target: github-copilot
 model:
+- mai-code-2-flash
 - gpt-6-luna
 - claude-haiku-5.5
 - gemini-3.8-flash

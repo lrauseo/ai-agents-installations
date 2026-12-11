@@ -3,6 +3,7 @@ name: implementer_high_complexity
 description: Implementa o plano ou corrige os apontamentos da revisão e executa as verificações pertinentes.
 target: github-copilot
 model:
+- mai-code-2
 - gpt-6.2-sol
 - gpt-5.3-codex
 - claude-sonnet-5.5

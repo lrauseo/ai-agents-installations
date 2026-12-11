@@ -3,6 +3,7 @@ name: reviewer_low_complexity
 description: Revisa a mudança efetiva em relação ao pedido e emite um parecer com evidências.
 target: github-copilot
 model:
+- mai-code-2-flash
 - gpt-6-luna
 - claude-haiku-5.5
 - gemini-3.8-flash

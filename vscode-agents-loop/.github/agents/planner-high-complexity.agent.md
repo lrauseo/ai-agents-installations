@@ -3,6 +3,7 @@ name: planner_high_complexity
 description: Inspeciona o projeto e entrega um plano implementável com critérios de aceite e verificações.
 target: github-copilot
 model:
+- mai-code-2
 - claude-sonnet-5.5
 - gpt-6.2-sol
 reasoning-effort: high

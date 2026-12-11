@@ -3,6 +3,7 @@ name: implementer_low_complexity
 description: Implementa o plano ou corrige os apontamentos da revisão e executa as verificações pertinentes.
 target: github-copilot
 model:
+- mai-code-2-flash
 - claude-haiku-5.5
 - gpt-6-luna
 - gemini-3.8-flash

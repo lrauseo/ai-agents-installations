@@ -3,6 +3,7 @@ name: git_manager
 description: Gerencia branches, pull requests e conflitos autorizados.
 target: github-copilot
 model:
+- mai-code-2-flash
 - gpt-6-luna
 - claude-haiku-5.5
 - gemini-3.8-flash
