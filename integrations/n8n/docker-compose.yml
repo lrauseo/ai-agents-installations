@@ -1,0 +1,42 @@
+
+services:
+  context-postgres:
+    image: pgvector/pgvector:pg16
+    environment:
+      POSTGRES_DB: agent_context
+      POSTGRES_USER: context
+      POSTGRES_PASSWORD: ${CONTEXT_DB_PASSWORD:?required}
+    volumes:
+      - context-db:/var/lib/postgresql/data
+      - ./database/schema.sql:/docker-entrypoint-initdb.d/001-context.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL","pg_isready -U context -d agent_context"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    networks: [context-private]
+  context-redis:
+    image: redis:7-alpine
+    command: ["redis-server","--maxmemory","128mb","--maxmemory-policy","allkeys-lru"]
+    networks: [context-private]
+  context-api:
+    build: ./service
+    env_file: .env
+    environment:
+      DATABASE_URL: postgresql://context:${CONTEXT_DB_PASSWORD}@context-postgres:5432/agent_context
+      REDIS_URL: redis://context-redis:6379/0
+    depends_on:
+      context-postgres:
+        condition: service_healthy
+      context-redis:
+        condition: service_started
+    networks: [context-private,n8n-shared]
+    restart: unless-stopped
+volumes:
+  context-db:
+networks:
+  context-private:
+    internal: true
+  n8n-shared:
+    external: true
+    name: ${N8N_NETWORK:?existing Docker network}

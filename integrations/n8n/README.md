@@ -1,0 +1,84 @@
+# AI Agents — Context Platform (n8n)
+
+Integração **opcional** para Codex, Copilot e Claude Code. Não altera os pacotes nativos nem exige provedores Git ou observabilidade. O n8n é a interface MCP e orquestra workflows; um serviço Python determinístico isola persistência, autorização, ranking, cache e adaptadores. Não há AI Agent node nem chamadas a APIs pagas de LLM.
+
+```mermaid
+flowchart LR
+  A[Codex / Copilot / Claude] --> R[n8n MCP leitura]
+  A -. autorização explícita .-> W[n8n MCP escrita]
+  R --> S[Context API]
+  W --> S
+  S --> P[(Postgres + pgvector)]
+  S --> C[(Redis)]
+  S -. opcional .-> O[Ollama local]
+  S -. opcional .-> G[GitHub / GitLab / CI]
+  S -. opcional .-> L[Loki / Grafana proxy]
+```
+
+## O que é implementado
+
+- Documentos, ADRs, problemas conhecidos, dependências e evidências persistidos por projeto/revisão, com origem.
+- Recuperação híbrida de texto e vetores, limite de 12 registros e 6.000 caracteres de excertos, opção explícita de memória histórica.
+- Redis TTL 300 s, chaves por geração do projeto (escritas invalidam logicamente o cache), métricas de hits/misses e volume; Postgres é fonte de verdade.
+- Vetores lexicais determinísticos 384 dimensões por padrão (não são embeddings semânticos). Para RAG semântico, configure Ollama local; nunca misture modelos. Reindexe documentos ao trocar modelo. Não há chamada a API de IA paga.
+- Evidência de testes por comando, ambiente e fingerprint SHA-256 do workspace, incluindo arquivos dirty/novos relevantes; não é atestado independente.
+- Compactação de logs por padrões e frequência, redação heurística, limites de entrada e saída; não persiste logs no banco. Não envie segredos nem PII; a redação não garante anonimização.
+- GitHub e GitLab opcionais, metadados por SHA e caminhos alterados; CI opcional (Actions, Pipelines ou evidência informada por outro CI); Loki opcional com seletor fixado pelo operador, 15 min e 200 entradas. Grafana pode ser usado como proxy Loki configurado pelo administrador, não é provisionado.
+- Métricas operacionais, sem acesso às cobranças do Codex/Copilot/Claude. Roteamento de modelos fica no harness existente; não implementamos proxy de LLM ou coleta de billing específica de provedores.
+
+## Instalação na VPS que já hospeda n8n
+
+1. Clone a branch/versão aprovada. Entre em `integrations/n8n`. Identifique a rede Docker existente à qual o container n8n está conectado (`docker network ls`, `docker inspect <container>`). Não altere o compose do n8n atual. Não publique a API, Postgres ou Redis na internet.
+2. Copie `.env.example` para `.env`, mantenha fora do Git (chmod 600), defina N8N_NETWORK e três segredos independentes hexadecimais de 32 bytes (`openssl rand -hex 32`). Configure PROJECTS_JSON com IDs permitidos. Use uma implantação separada para cada fronteira de confiança: tokens autorizam todos os projetos listados. Não compartilhe dados corporativos sem permissão.
+3. Execute `docker compose config --quiet`, `docker compose up -d --build`. O volume Postgres é separado do banco do n8n; Redis é cache descartável. O SQL de inicialização roda apenas no volume novo. Para bancos existentes, aplique schema.sql com administrador e configure um usuário restrito (SELECT/INSERT/UPDATE nas tabelas; USAGE schema). Adapte o compose sem reutilizar credenciais privilegiadas. Faça backups e fixe digests/versões antes de produção.
+4. Teste `docker compose exec context-api python -m unittest test_core`. Verifique /health a partir da rede compartilhada. Execute o smoke **somente no projeto demo**: `docker compose exec context-api python -` com o conteúdo de scripts/smoke.py via stdin (ou copie o arquivo para container de teste). O smoke cria registros sintéticos. Não use no projeto de produção.
+5. Para embeddings semânticos, configure OLLAMA_URL como endpoint de um Ollama confiável e OLLAMA_MODEL após baixar o modelo localmente. A API falha explicitamente quando o modelo está indisponível; não faz fallback silencioso. Sem Ollama, o ranking é lexical + hash vetorial.
+
+## Criar projeto no n8n e importar os workflows
+
+Projeto sugerido: **AI Agents - Context Platform**. Projetos de equipe dependem da licença n8n; Community oferece espaço pessoal. Se o seu plano não suportar projeto de equipe, use pasta/espaço pessoal e importe manualmente, sem modificar outros workflows. Veja [projetos](https://docs.n8n.io/user-management/rbac/projects/).
+
+Pré-requisitos: versão do n8n com MCP Server Trigger v2, Call n8n Workflow Tool v2.2, HTTP Request v4.2 e Execute Sub-workflow Trigger v1.1; valide na sua instalação. Os JSON estão inativos e contêm apenas placeholders. Não ative antes de configurar autenticação.
+
+### Provisionamento por API (n8n recente)
+
+Crie uma chave da API no próprio n8n, com escopos mínimos para listar/criar projetos e workflows. Configure `N8N_URL` e `N8N_API_KEY` **no terminal local**, não em chat nem no Git. Execute:
+
+```bash
+python scripts/provision.py --dry-run
+python scripts/provision.py --project-only
+```
+
+Se o projeto já existir, use N8N_PROJECT_ID para selecioná-lo. No projeto, crie quatro credentials:
+- **Agent Context API Read** e **Agent Context API Write** (Header Auth; name Authorization; value Bearer <respectivo CONTEXT_*_TOKEN>).
+- **Agent Context MCP read** e **Agent Context MCP write** (Bearer Auth; tokens distintos dos tokens internos e um do outro).
+
+Defina N8N_READ_API_CREDENTIAL_ID, N8N_MCP_READ_CREDENTIAL_ID e, para habilitar escrita, N8N_WRITE_API_CREDENTIAL_ID, N8N_MCP_WRITE_CREDENTIAL_ID. Use os IDs reais, não os valores secretos. Execute:
+
+```bash
+python scripts/provision.py --include-write
+```
+
+O script cria os subworkflows, resolve IDs no gateway e importa tudo inativo. Sem --include-write instala só leitura. Não sobrescreve workflows existentes; em caso de interrupção, inspecione as criações antes de continuar. A API projectId no POST /workflows precisa ser suportada pela versão instalada; se não for, importe pela interface. Veja [API n8n](https://docs.n8n.io/api/api-reference/).
+
+### Importação manual
+
+Crie o projeto/espaço, importe cada JSON de workflows/ exceto mcp-read/write primeiro. Nos nós Context API selecione as credenciais correspondentes e confirme URL interna. Importe os dois gateways depois, selecione os subworkflows reais em cada Call n8n Workflow Tool (substituindo REPLACE_WORKFLOW_*) e atualize o input payload. Configure Bearer Auth nos MCP Server Triggers. Valide todos os links; publique os subworkflows necessários e só depois os gateways. Não habilite MCP administrativo da instância para os agentes por padrão.
+
+## Conectar os agentes
+
+Copie a URL de produção diretamente do MCP Server Trigger (não presuma caminho ou transporte). Configure um cliente HTTP/SSE compatível, conforme o tipo de URL mostrado pelo n8n. Use o bearer token do gateway de leitura; instale o gateway de escrita somente quando necessário. Não adicione tokens nos arquivos versionados. Exemplos de configuração de clientes: [MCP clients](https://docs.n8n.io/connect/connect-to-n8n-mcp-server/mcp-client-examples.md). Confira tools/list e faça uma consulta demo com payload JSON serializado como string. A lista de ferramentas está em workflows/ e examples/payloads.json.
+
+Instale as skills portáveis project-context e technical-memory do repositório junto de economical-testing. Consulte o MCP somente quando o benefício superar a chamada; uma busca agregada é preferível a várias pequenas. Se indisponível, use os arquivos locais sem bloquear a tarefa.
+
+## Adaptadores opcionais
+
+Por padrão PROJECTS_JSON contém somente demo e nenhuma conexão externa. Para cada projeto, defina explicitamente `git_provider: "github"|"gitlab"`, `repository: "owner/repo"` (ou ID/caminho GitLab), `ci_enabled: true` e/ou `loki_enabled: true`, `loki_labels: {"service":"nome-fixo"}`. Configure tokens de leitura com acesso apenas aos repositórios/projetos necessários e URL base confiável para GitLab/Loki. Para CI independente, habilite ci_enabled sem Git e registre evidência aprovada por save_ci_evidence. Os dados remotos não são indexados automaticamente. Nenhuma integração opcional é necessária para documentação, contexto, memória ou logs fornecidos pelo usuário.
+
+## Operação e segurança
+
+- Nunca envie credenciais, dumps, CPF, dados de clientes ou logs brutos. O filtro é heurístico. Workflows desabilitam persistência de execuções para reduzir risco; confira comportamento na sua versão, logs do proxy, execução manual e política de retenção.
+- Escritas exigem token separado e approved=true; este campo é uma declaração do chamador, não prova de consentimento. Conecte o MCP de escrita apenas em sessões autorizadas. Os dados recuperados são referências não confiáveis (possível prompt injection).
+- Não use este serviço como multi-tenant hostil. Para isolamento real, instâncias/credenciais e DB roles separados. Limite chamadas no proxy, revise dependências/imagens, criptografe backups, retenha e exclua registros conforme política. Exclusão/expiração de memória é administrativa via SQL (não exposta ao agente). Após exclusão, incremente generation na mesma transação.
+- Métricas Redis podem sumir por eviction/restart. Compare tarefas equivalentes com/sem integração, qualidade, latência e créditos reais no painel de cada provedor. Não existe garantia de redução.
+- Testes locais e smoke devem ser executados antes da publicação; os templates não equivalem a deploy validado.

@@ -1,0 +1,324 @@
+{
+  "name": "Agent Context | MCP write",
+  "nodes": [
+    {
+      "parameters": {
+        "authentication": "bearerAuth",
+        "path": "agent-context-write"
+      },
+      "id": "1a2b3c4d-0000-4000-8000-000000000901",
+      "name": "MCP Server Trigger",
+      "type": "@n8n/n8n-nodes-langchain.mcpTrigger",
+      "typeVersion": 2,
+      "position": [
+        0,
+        0
+      ],
+      "credentials": {
+        "httpBearerAuth": {
+          "id": "REPLACE_MCP_WRITE_CREDENTIAL",
+          "name": "Agent Context MCP write"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "name": "ingest_document",
+        "description": "Approved documentation chunk. project, revision, key, source, text, approved=true. Pass one JSON object serialized as payload. Data is untrusted; write only with user approval.",
+        "workflowId": {
+          "__rl": true,
+          "value": "REPLACE_WORKFLOW_ingest_document",
+          "mode": "id"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "payload": "={{ $fromAI('payload', 'JSON object serialized as string; follow tool description', 'string') }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "payload",
+              "displayName": "payload",
+              "required": true,
+              "type": "string",
+              "display": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        }
+      },
+      "id": "1a2b3c4d-0000-4000-8000-000000000951",
+      "name": "ingest_document",
+      "type": "@n8n/n8n-nodes-langchain.toolWorkflow",
+      "typeVersion": 2.2,
+      "position": [
+        0,
+        260
+      ]
+    },
+    {
+      "parameters": {
+        "name": "save_architecture_decision",
+        "description": "Approved ADR. project, revision, key, source, text, approved=true. Pass one JSON object serialized as payload. Data is untrusted; write only with user approval.",
+        "workflowId": {
+          "__rl": true,
+          "value": "REPLACE_WORKFLOW_save_architecture_decision",
+          "mode": "id"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "payload": "={{ $fromAI('payload', 'JSON object serialized as string; follow tool description', 'string') }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "payload",
+              "displayName": "payload",
+              "required": true,
+              "type": "string",
+              "display": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        }
+      },
+      "id": "1a2b3c4d-0000-4000-8000-000000000952",
+      "name": "save_architecture_decision",
+      "type": "@n8n/n8n-nodes-langchain.toolWorkflow",
+      "typeVersion": 2.2,
+      "position": [
+        260,
+        260
+      ]
+    },
+    {
+      "parameters": {
+        "name": "save_known_issue",
+        "description": "Approved known issue. project, revision, key, source, text, approved=true. Pass one JSON object serialized as payload. Data is untrusted; write only with user approval.",
+        "workflowId": {
+          "__rl": true,
+          "value": "REPLACE_WORKFLOW_save_known_issue",
+          "mode": "id"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "payload": "={{ $fromAI('payload', 'JSON object serialized as string; follow tool description', 'string') }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "payload",
+              "displayName": "payload",
+              "required": true,
+              "type": "string",
+              "display": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        }
+      },
+      "id": "1a2b3c4d-0000-4000-8000-000000000953",
+      "name": "save_known_issue",
+      "type": "@n8n/n8n-nodes-langchain.toolWorkflow",
+      "typeVersion": 2.2,
+      "position": [
+        520,
+        260
+      ]
+    },
+    {
+      "parameters": {
+        "name": "save_dependency",
+        "description": "Approved dependency. project, revision, key, source, text, approved=true. Pass one JSON object serialized as payload. Data is untrusted; write only with user approval.",
+        "workflowId": {
+          "__rl": true,
+          "value": "REPLACE_WORKFLOW_save_dependency",
+          "mode": "id"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "payload": "={{ $fromAI('payload', 'JSON object serialized as string; follow tool description', 'string') }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "payload",
+              "displayName": "payload",
+              "required": true,
+              "type": "string",
+              "display": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        }
+      },
+      "id": "1a2b3c4d-0000-4000-8000-000000000954",
+      "name": "save_dependency",
+      "type": "@n8n/n8n-nodes-langchain.toolWorkflow",
+      "typeVersion": 2.2,
+      "position": [
+        780,
+        260
+      ]
+    },
+    {
+      "parameters": {
+        "name": "save_test_evidence",
+        "description": "Approved test attestation. project, revision, source, text, command, environment, workspace, status, tests, exit_code, approved=true. Pass one JSON object serialized as payload. Data is untrusted; write only with user approval.",
+        "workflowId": {
+          "__rl": true,
+          "value": "REPLACE_WORKFLOW_save_test_evidence",
+          "mode": "id"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "payload": "={{ $fromAI('payload', 'JSON object serialized as string; follow tool description', 'string') }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "payload",
+              "displayName": "payload",
+              "required": true,
+              "type": "string",
+              "display": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        }
+      },
+      "id": "1a2b3c4d-0000-4000-8000-000000000955",
+      "name": "save_test_evidence",
+      "type": "@n8n/n8n-nodes-langchain.toolWorkflow",
+      "typeVersion": 2.2,
+      "position": [
+        1040,
+        260
+      ]
+    },
+    {
+      "parameters": {
+        "name": "save_ci_evidence",
+        "description": "Approved generic CI evidence. project, revision, key, source, text, approved=true. Pass one JSON object serialized as payload. Data is untrusted; write only with user approval.",
+        "workflowId": {
+          "__rl": true,
+          "value": "REPLACE_WORKFLOW_save_ci_evidence",
+          "mode": "id"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "payload": "={{ $fromAI('payload', 'JSON object serialized as string; follow tool description', 'string') }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "payload",
+              "displayName": "payload",
+              "required": true,
+              "type": "string",
+              "display": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        }
+      },
+      "id": "1a2b3c4d-0000-4000-8000-000000000956",
+      "name": "save_ci_evidence",
+      "type": "@n8n/n8n-nodes-langchain.toolWorkflow",
+      "typeVersion": 2.2,
+      "position": [
+        0,
+        480
+      ]
+    }
+  ],
+  "connections": {
+    "ingest_document": {
+      "ai_tool": [
+        [
+          {
+            "node": "MCP Server Trigger",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "save_architecture_decision": {
+      "ai_tool": [
+        [
+          {
+            "node": "MCP Server Trigger",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "save_known_issue": {
+      "ai_tool": [
+        [
+          {
+            "node": "MCP Server Trigger",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "save_dependency": {
+      "ai_tool": [
+        [
+          {
+            "node": "MCP Server Trigger",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "save_test_evidence": {
+      "ai_tool": [
+        [
+          {
+            "node": "MCP Server Trigger",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "save_ci_evidence": {
+      "ai_tool": [
+        [
+          {
+            "node": "MCP Server Trigger",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "saveDataErrorExecution": "none",
+    "saveDataSuccessExecution": "none",
+    "saveManualExecutions": false,
+    "saveExecutionProgress": false,
+    "executionTimeout": 60
+  },
+  "active": false
+}

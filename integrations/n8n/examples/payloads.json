@@ -1,0 +1,35 @@
+{
+  "get_project_context": {
+    "project": "demo",
+    "revision": "workspace-sha256-or-commit",
+    "query": "Keycloak token exchange",
+    "limit": 4
+  },
+  "ingest_document": {
+    "project": "demo",
+    "revision": "workspace-sha256-or-commit",
+    "key": "docs/auth.md#1",
+    "source": "docs/auth.md",
+    "text": "OAuth2 configuration and verification steps.",
+    "approved": true
+  },
+  "save_architecture_decision": {
+    "project": "demo",
+    "revision": "workspace-sha256-or-commit",
+    "key": "ADR-001",
+    "source": "docs/adr/001.md",
+    "text": "Use constructor injection. Status accepted. Verify against current code.",
+    "approved": true
+  },
+  "analyze_service_logs": {
+    "project": "demo",
+    "logs": "ERROR timeout\nERROR timeout"
+  },
+  "get_test_evidence": {
+    "project": "demo",
+    "revision": "workspace-sha256-or-commit",
+    "command": "mvn -B test",
+    "environment": "JDK17; Linux; profiles=test; dependency fingerprint",
+    "workspace": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+  }
+}
