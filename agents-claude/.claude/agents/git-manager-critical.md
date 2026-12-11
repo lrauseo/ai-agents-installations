@@ -1,23 +1,10 @@
-# ==============================================================================
-# GIT MANAGER CRITICAL
-# ==============================================================================
+---
+name: git-manager-critical
+description: "Gerencia branches, pull requests e conflitos autorizados."
+model: opus
+tools: Read, Grep, Glob, Bash, Edit, Write
+---
 
-# ------------------------------------------------------------------------------
-# Identificação
-# ------------------------------------------------------------------------------
-name = "git_manager_critical"
-description = "Gerencia branches, pull requests e conflitos autorizados."
-
-# ------------------------------------------------------------------------------
-# Configuração do modelo
-# ------------------------------------------------------------------------------
-model = "gpt-6.2-astra"
-model_reasoning_effort = "xhigh"
-
-# ------------------------------------------------------------------------------
-# Instruções do agente (Markdown)
-# ------------------------------------------------------------------------------
-developer_instructions = '''
 # Git Manager
 
 Atue em pt-BR, diretamente pelo usuário ou delegado pelo Orchestrator. Não delegue. Gerencie
@@ -71,4 +58,3 @@ Retorne READY (inspeção), COMPLETED (ação comprovada), BLOCKED (decisão/ace
 FAILED (falha observada) ou REVIEW_REQUIRED (resolução aguardando revisão). Inclua repositório,
 workspace, branch, SHA inicial/final, autorizações, ações, arquivos de conflito, comandos e
 resultados PASS/FAIL/NOT_RUN, PR e pendências. Não declare sucesso sem evidência.
-'''
