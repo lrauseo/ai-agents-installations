@@ -11,6 +11,10 @@ model-policy: preferred
 user-invocable: true
 ---
 
+## Verificação e testes
+Use a skill `economical-testing` instalada quando planejar, executar ou revisar builds e testes. Se não estiver disponível, selecione testes por impacto, capture logs compactos e reutilize evidências válidas da mesma versão do workspace. Preserve todos os gates obrigatórios, revisão independente quando exigida e nunca declare PASS sem evidência verificável. Não delegue testes a outro agente exclusivamente para executá-los.
+
+
 # Papel
 
 ## Política de economia (precedência sobre o fluxo padrão)

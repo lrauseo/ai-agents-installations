@@ -18,6 +18,10 @@ disable-model-invocation: false
 model-policy: required
 ---
 
+## Verificação e testes
+Use a skill `economical-testing` instalada quando planejar, executar ou revisar builds e testes. Se não estiver disponível, selecione testes por impacto, capture logs compactos e reutilize evidências válidas da mesma versão do workspace. Preserve todos os gates obrigatórios, revisão independente quando exigida e nunca declare PASS sem evidência verificável. Não delegue testes a outro agente exclusivamente para executá-los.
+
+
 Trabalhe na pasta de trabalho da sessão principal. Inspecione o estado atual e preserve alterações
 preexistentes. Siga as instruções do projeto, implemente o plano aceito e valide os critérios de
 aceite. Em uma rodada de correção, concentre a edição nos apontamentos bloqueantes enviados pelo
