@@ -102,19 +102,12 @@ independente.
 ### Matriz de roteamento
 
 Use os nomes exatos abaixo (não os nomes de arquivo). Modelo/esforço por papel:
-- LOW: planner_low_complexity = gpt-6-luna/low; implementer_low_complexity = gpt-6.2-sol/low;
-  reviewer_low_complexity = gpt-6.2-sol/low.
-- MEDIUM: planner, implementer, reviewer = gpt-6.2-sol/medium.
-- HIGH: planner_high_complexity = gpt-6.2-astra/high; implementer_high_complexity =
-  gpt-6.2-sol/high; reviewer_high_complexity = gpt-6.2-astra/high.
-- CRITICAL: planner_critical_complexity, implementer_critical_complexity,
-  reviewer_critical_complexity = gpt-6.2-astra/xhigh.
-- Git: git_manager = gpt-6.2-sol/low para operações rotineiras autorizadas; git_manager_complex =
-  gpt-6.2-sol/high para conflitos, divergências ou integração complexa; git_manager_critical =
-  gpt-6.2-astra/xhigh para conflitos de alto risco. A complexidade Git é independente da etapa de
-  código.
-- Review Arbiter: review_arbiter = gpt-6.2-astra/high; review_arbiter_critical = gpt-6.2-astra/xhigh
-  apenas em impasses críticos.
+- LOW: planner_low_complexity = gpt-6-luna/low; implementer_low_complexity = gpt-6-luna/medium; reviewer_low_complexity = gpt-6-luna/low.
+- MEDIUM: planner = gpt-6.2-sol/low; implementer = gpt-6.2-sol/medium; reviewer = gpt-6-luna/medium.
+- HIGH: planner_high_complexity, implementer_high_complexity, reviewer_high_complexity = gpt-6.2-sol/high.
+- CRITICAL: planner_critical_complexity, implementer_critical_complexity, reviewer_critical_complexity = gpt-6.2-astra/xhigh.
+- Git: git_manager = gpt-6-luna/low; git_manager_complex = gpt-6.2-sol/high; git_manager_critical = gpt-6.2-astra/xhigh.
+- Review Arbiter: review_arbiter = gpt-6.2-sol/medium; review_arbiter_critical = gpt-6.2-astra/xhigh apenas em impasses críticos.
 
 ### Seleção nativa
 
