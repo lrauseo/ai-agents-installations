@@ -10,6 +10,7 @@
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <quarkus.version>4.0.2</quarkus.version>
     </properties>
+    <!-- O BOM alinha as versões das extensões entre si e com a plataforma Quarkus. -->
     <dependencyManagement>
         <dependencies>
             <dependency>
@@ -24,14 +25,17 @@
     <dependencies>
         <dependency>
             <groupId>io.quarkus</groupId>
+            <!-- Registra as rotas Jakarta REST e serializa as respostas JSON com Jackson. -->
             <artifactId>quarkus-rest-jackson</artifactId>
         </dependency>
         <dependency>
             <groupId>io.quarkus</groupId>
+            <!-- Disponibiliza o driver PostgreSQL e o DataSource injetável com Agroal. -->
             <artifactId>quarkus-jdbc-postgresql</artifactId>
         </dependency>
         <dependency>
             <groupId>io.quarkus</groupId>
+            <!-- Disponibiliza o cliente Redis injetado no serviço de persistência. -->
             <artifactId>quarkus-redis-client</artifactId>
         </dependency>
         <dependency>
@@ -44,6 +48,7 @@
         <plugins>
             <plugin>
                 <groupId>io.quarkus.platform</groupId>
+                <!-- Prepara o código no build e gera o fast JAR em target/quarkus-app. -->
                 <artifactId>quarkus-maven-plugin</artifactId>
                 <version>${quarkus.version}</version>
                 <extensions>true</extensions>

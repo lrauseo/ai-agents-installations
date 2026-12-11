@@ -20,6 +20,12 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 
+/**
+ * Utilitário executado pela linha de comando para validar ou importar workflows do n8n.
+ *
+ * <p>O método main é executado em um processo Java separado, sem iniciar o servidor
+ * Quarkus. O modo dry-run valida os arquivos locais antes de qualquer chamada externa.
+ */
 public final class Provision {
     private static final ObjectMapper JSON = new tools.jackson.databind.json.JsonMapper();
     private static final String PROJECT = "AI Agents - Context Platform";

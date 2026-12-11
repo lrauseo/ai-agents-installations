@@ -23,6 +23,12 @@ import java.util.Map;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
+/**
+ * Integrações HTTP opcionais para metadados, logs e embeddings.
+ *
+ * <p>O Quarkus gerencia este bean via CDI e injeta o ObjectMapper. As chamadas
+ * externas usam o HttpClient do Java, reaproveitado pelas operações do bean.
+ */
 @ApplicationScoped
 class Adapters {
     private static final Pattern REVISION = Pattern.compile("[a-fA-F0-9]{40,64}");

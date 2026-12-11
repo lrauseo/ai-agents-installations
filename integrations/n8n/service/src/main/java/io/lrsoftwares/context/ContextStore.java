@@ -22,6 +22,12 @@ import java.util.regex.Pattern;
 import static io.lrsoftwares.context.ContextResource.enabled;
 import static io.lrsoftwares.context.ContextResource.field;
 
+/**
+ * Persiste contexto no PostgreSQL e reaproveita resultados de busca pelo Redis.
+ *
+ * <p>{@link ApplicationScoped} define um bean CDI compartilhado durante o ciclo
+ * de vida da aplicação. As conexões JDBC e transações pertencem a cada operação.
+ */
 @ApplicationScoped
 class ContextStore {
     private static final Pattern SHA256 = Pattern.compile("[a-f0-9]{64}");
@@ -50,6 +56,8 @@ class ContextStore {
     private final ObjectMapper mapper;
     private final Adapters adapters;
 
+    // As extensões do Quarkus fornecem o DataSource com pool Agroal, o cliente Redis
+    // e o ObjectMapper. Os endereços, limites e timeouts ficam em application.properties.
     @Inject
     ContextStore(DataSource database, RedisDataSource redis, ObjectMapper mapper, Adapters adapters) {
         this.database = database;
@@ -109,6 +117,7 @@ class ContextStore {
         String key = kind.equals("test") ? testKey(payload) : field(payload, "key", 200, true);
         Map<String, ?> metadata = kind.equals("test") ? testMetadata(payload) : Map.of();
         String embedding = Core.json(mapper, adapters.vector(body));
+        // A entrada e a geração usada na chave do cache são atualizadas na mesma transação.
         try (var connection = database.getConnection()) {
             connection.setAutoCommit(false);
             try (var projectInsert = connection.prepareStatement(
@@ -193,7 +202,8 @@ class ContextStore {
             throw ApiError.invalid("limit must be 1..12");
         }
         int limit = requestedLimit == null ? 6 : requestedLimit.intValue();
-        // Keep project generation and result selection in a repeatable-read snapshot.
+        // O isolamento REPEATABLE READ faz a geração do projeto e o resultado virem
+        // do mesmo estado do banco, mesmo se outra requisição gravar dados durante a busca.
         String cacheKey;
         List<Map<String, Object>> records;
         try (var connection = database.getConnection()) {

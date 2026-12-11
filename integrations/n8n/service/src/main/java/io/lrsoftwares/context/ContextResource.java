@@ -25,6 +25,16 @@ import java.sql.SQLException;
 import java.util.Map;
 import java.util.Set;
 
+/**
+ * Porta de entrada HTTP da API usada pelos workflows do n8n.
+ *
+ * <p>O Quarkus REST registra as rotas pelas anotações Jakarta REST. Se você vem do
+ * Spring MVC, esta classe ocupa o papel de um controlador, com {@link Path},
+ * {@link GET} e {@link POST} definindo os caminhos e os verbos HTTP.
+ *
+ * <p>{@link Startup} faz o Quarkus instanciar o recurso na inicialização. Dessa
+ * forma, a validação de tokens e projetos no construtor ocorre antes da primeira chamada.
+ */
 @Path("/")
 @Produces(MediaType.APPLICATION_JSON)
 @Startup
@@ -49,6 +59,8 @@ public class ContextResource {
     private final byte[] readToken;
     private final byte[] writeToken;
 
+    // CDI monta o recurso e fornece as dependências. @ConfigProperty lê o valor
+    // pelo SmallRye Config, inclusive de CONTEXT_READ_TOKEN, CONTEXT_WRITE_TOKEN e PROJECTS_JSON.
     @Inject
     ContextResource(ContextStore store, Adapters adapters, ObjectMapper mapper,
                     @ConfigProperty(name = "context.read.token") String readToken,
@@ -71,6 +83,11 @@ public class ContextResource {
         }
     }
 
+    /**
+     * Verifica se a API consegue consultar o PostgreSQL.
+     *
+     * @return HTTP 200 com o modelo de embedding configurado ou 503 se o banco estiver indisponível
+     */
     @GET
     @Path("health")
     public Response health() {
@@ -82,6 +99,18 @@ public class ContextResource {
         }
     }
 
+    /**
+     * Recebe uma operação de contexto, valida o token e encaminha o payload ao serviço que a executa.
+     *
+     * <p>Como o retorno é síncrono, o Quarkus REST executa o método em uma thread de
+     * trabalho por padrão. Isso permite usar JDBC e o cliente síncrono do Redis sem
+     * ocupar o event loop HTTP. O Jackson serializa a entidade da resposta como JSON.
+     *
+     * @param operation operação extraída da URL por {@link PathParam}
+     * @param authorization cabeçalho Authorization injetado por {@link HeaderParam}
+     * @param body fluxo com o corpo JSON enviado pelo cliente
+     * @return resultado da operação ou erro HTTP no formato usado pelo n8n
+     */
     @POST
     @Path("v1/{operation}")
     @Consumes(MediaType.WILDCARD)

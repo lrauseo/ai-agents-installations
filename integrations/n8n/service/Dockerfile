@@ -9,6 +9,7 @@ COPY pom.xml ./
 COPY src ./src
 RUN mvn -B -ntp verify
 
+# O fast JAR usa o diretório quarkus-app inteiro, inclusive as bibliotecas ao lado do launcher.
 FROM eclipse-temurin:27.0.1.1_4-jre
 WORKDIR /app
 COPY --from=build /build/target/quarkus-app/ /app/

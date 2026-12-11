@@ -12,6 +12,12 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.UUID;
 
+/**
+ * Exercita o contrato HTTP da API com dados sintéticos do projeto demo.
+ *
+ * <p>O Quarkus já precisa estar em execução. Este main chama a API por HTTP,
+ * passando pelos mesmos endpoints usados pelos workflows do n8n.
+ */
 public final class Smoke {
     private final ObjectMapper json = new tools.jackson.databind.json.JsonMapper();
     private final HttpClient http = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(5))

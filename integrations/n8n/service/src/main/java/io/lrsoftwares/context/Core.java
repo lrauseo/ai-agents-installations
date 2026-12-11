@@ -17,6 +17,12 @@ import java.util.List;
 import java.util.Map;
 import java.util.regex.Pattern;
 
+/**
+ * Operações determinísticas de texto e chaves usadas pela API.
+ *
+ * <p>Os métodos são chamados diretamente, inclusive pelos testes unitários, sem
+ * precisar subir o servidor Quarkus ou abrir conexões externas.
+ */
 final class Core {
     private static final String WORD = "[\\p{L}\\p{N}_]";
     private static final Pattern TOKENS = Pattern.compile(WORD + "+");
