@@ -4,7 +4,7 @@ param(
     [Parameter(Mandatory)][string]$Command,
     [string[]]$Arguments = @(),
     [string]$WorkingDirectory = (Get-Location).Path,
-    [ValidateRange(0,200)][int]$FailureTail = 40
+    [ValidateRange(0,200)][int]$FailureTail = 0
 )
 $ErrorActionPreference = 'Stop'
 $PSNativeCommandUseErrorActionPreference = $false
@@ -42,7 +42,7 @@ try {
     log_path = $log
 } | ConvertTo-Json -Depth 4 -Compress
 if ($code -ne 0 -and $FailureTail -gt 0 -and (Test-Path -LiteralPath $log)) {
-    # Logs may contain secrets. Default to a bounded tail; use -FailureTail 0 for sensitive commands.
+    # Logs may contain secrets. Default to no tail; opt in only after considering sensitive output.
     Get-Content -LiteralPath $log -Tail $FailureTail | ForEach-Object {
         if ($_.Length -gt 500) { $_.Substring(0,500) + ' [truncated]' } else { $_ }
     }
