@@ -96,3 +96,12 @@ Por padrão PROJECTS_JSON contém somente demo e nenhuma conexão externa. Para 
 - Não use este serviço como multi-tenant hostil. Para isolamento real, instâncias/credenciais e DB roles separados. Limite chamadas no proxy, revise dependências/imagens, criptografe backups, retenha e exclua registros conforme política. Exclusão/expiração de memória é administrativa via SQL (não exposta ao agente). Após exclusão, incremente generation na mesma transação.
 - Métricas Redis podem sumir por eviction/restart. Compare tarefas equivalentes com/sem integração, qualidade, latência e créditos reais no painel de cada provedor. Não existe garantia de redução.
 - Testes locais e smoke devem ser executados antes da publicação; os templates não equivalem a deploy validado.
+
+
+### Persistência Java (Quarkus)
+
+- `ContextService`: fachada CDI; `ContextWriteService` usa `@Transactional` (JTA), com embedding calculado antes da transação.
+- `entity/` e `repository/`: JPA + Hibernate ORM com Panache; chave composta existente e projeções tipadas de evidências.
+- `VectorSearchRepository`: SQL PostgreSQL/pgvector e snapshot local REPEATABLE READ; o upsert nativo permanece atômico. Não há dimensão vetorial fixa no ORM, preservando a configuração atual dos modelos.
+- `KnowledgeSearchService`, `TestEvidenceService` e `cache/`: regras, busca e Redis separados. O Flyway é o único responsável pelo DDL.
+- Os endpoints, chaves JSON, tabelas e workflows existentes não precisam de alterações. Execute `mvn -B verify` no serviço e o Smoke HTTP com PostgreSQL/pgvector e Redis antes de implantar; compare memória e inicialização com a imagem anterior.

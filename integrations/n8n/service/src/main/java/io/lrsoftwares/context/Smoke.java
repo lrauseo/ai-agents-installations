@@ -61,6 +61,11 @@ public final class Smoke {
                 "status", "PASS", "tests", 1, "exit_code", 0, "approved", true));
         check(call("save_test_evidence", evidence, write, 200).path("stored").asBoolean(), "Evidence write failed");
         check(call("get_test_evidence", evidence, read, 200).path("found").asBoolean(), "Evidence lookup failed");
+        var saved = call("get_test_evidence", evidence, read, 200).path("evidence");
+        check(saved.path("metadata").path("status").asText().equals("PASS")
+                && saved.path("updated_at").isTextual(), "JPA evidence projection contract failed");
+        call("save_ci_evidence", Map.of("source", "fixture-ci", "key", "ci-1",
+                "text", "synthetic CI result", "approved", true), write, 200);
         evidence.put("workspace", "b".repeat(64));
         check(!call("get_test_evidence", evidence, read, 200).path("found").asBoolean(), "Fingerprint isolation failed");
         System.out.println("Smoke passed; synthetic fixtures remain in demo revision " + revision);

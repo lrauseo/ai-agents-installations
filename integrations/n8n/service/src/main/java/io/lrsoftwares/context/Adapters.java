@@ -80,9 +80,9 @@ class Adapters {
         }
     }
 
-    Object git(String operation, JsonNode config, String project, String revision, ContextStore store) throws SQLException {
+    Object git(String operation, JsonNode config, String project, String revision, ContextService store) throws SQLException {
         boolean ci = operation.equals("get_ci_context");
-        if (ci && !ContextResource.enabled(config, "ci_enabled")) return Map.of("enabled", false);
+        if (ci && !PayloadFields.enabled(config, "ci_enabled")) return Map.of("enabled", false);
         if (!REVISION.matcher(revision).matches()) throw ApiError.invalid("remote lookup requires immutable commit SHA");
         String provider = config.path("git_provider").asText();
         if (provider.equals("github") && !githubToken.isEmpty()) return github(config, revision, ci);
@@ -146,8 +146,8 @@ class Adapters {
     }
 
     Object logs(JsonNode payload, JsonNode config) {
-        if (payload.hasNonNull("logs")) return Core.compactLogs(ContextResource.field(payload, "logs", 100_000, true));
-        if (!ContextResource.enabled(config, "loki_enabled") || loki.isEmpty()) {
+        if (payload.hasNonNull("logs")) return Core.compactLogs(PayloadFields.field(payload, "logs", 100_000, true));
+        if (!PayloadFields.enabled(config, "loki_enabled") || loki.isEmpty()) {
             return Map.of("enabled", false, "notice", "provide sanitized logs or configure Loki");
         }
         var labels = config.path("loki_labels");
