@@ -5,6 +5,9 @@ import tools.jackson.core.JacksonException;
 import tools.jackson.databind.ObjectMapper;
 import io.quarkus.runtime.Startup;
 import jakarta.inject.Inject;
+import jakarta.persistence.PersistenceException;
+import jakarta.transaction.TransactionalException;
+import static io.lrsoftwares.context.PayloadFields.field;
 import jakarta.ws.rs.Consumes;
 import jakarta.ws.rs.GET;
 import jakarta.ws.rs.HeaderParam;
@@ -52,7 +55,7 @@ public class ContextResource {
     );
     private static final int MAX_BODY = 150_000;
 
-    private final ContextStore store;
+    private final ContextService store;
     private final Adapters adapters;
     private final ObjectMapper mapper;
     private final JsonNode projects;
@@ -62,7 +65,7 @@ public class ContextResource {
     // CDI monta o recurso e fornece as dependências. @ConfigProperty lê o valor
     // pelo SmallRye Config, inclusive de CONTEXT_READ_TOKEN, CONTEXT_WRITE_TOKEN e PROJECTS_JSON.
     @Inject
-    ContextResource(ContextStore store, Adapters adapters, ObjectMapper mapper,
+    ContextResource(ContextService store, Adapters adapters, ObjectMapper mapper,
                     @ConfigProperty(name = "context.read.token") String readToken,
                     @ConfigProperty(name = "context.write.token") String writeToken,
                     @ConfigProperty(name = "projects.json", defaultValue = "{}") String projects) {
@@ -148,6 +151,9 @@ public class ContextResource {
         } catch (SQLException e) {
             LOG.warnf("Context storage error for %s (SQLSTATE %s)", operation, e.getSQLState());
             return failure(503, "database unavailable");
+        } catch (PersistenceException | TransactionalException e) {
+            LOG.warnf("Context persistence error for %s (%s)", operation, e.getClass().getSimpleName());
+            return failure(503, "database unavailable");
         } catch (IOException e) {
             return failure(400, "invalid request body");
         }
@@ -162,21 +168,6 @@ public class ContextResource {
         } catch (JacksonException e) {
             throw ApiError.invalid("invalid JSON");
         }
-    }
-
-    static String field(JsonNode payload, String name, int max, boolean required) {
-        JsonNode node = payload.get(name);
-        if (node == null && !required) return "";
-        if (node == null || !node.isTextual()) throw ApiError.invalid("invalid " + name);
-        String value = node.textValue();
-        if (value.codePointCount(0, value.length()) > max || (required && value.isBlank())) {
-            throw ApiError.invalid("invalid " + name);
-        }
-        return value;
-    }
-
-    static boolean enabled(JsonNode payload, String name) {
-        return payload.path(name).isBoolean() && payload.path(name).booleanValue();
     }
 
     private static byte[] bearer(String token) {
