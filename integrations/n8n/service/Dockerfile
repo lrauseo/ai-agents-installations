@@ -11,6 +11,8 @@ RUN mvn -B -ntp verify
 
 # O fast JAR usa o diretório quarkus-app inteiro, inclusive as bibliotecas ao lado do launcher.
 FROM eclipse-temurin:27.0.1.1_4-jre
+LABEL org.opencontainers.image.source="https://github.com/lrauseo/ai-agents-installations"
+LABEL org.opencontainers.image.description="Context API da integracao n8n para agentes"
 WORKDIR /app
 COPY --from=build /build/target/quarkus-app/ /app/
 USER 10001

@@ -19,7 +19,7 @@ services:
     command: ["redis-server","--maxmemory","128mb","--maxmemory-policy","allkeys-lru"]
     networks: [context-private]
   context-api:
-    build: ./service
+    image: ${CONTEXT_API_IMAGE:-ghcr.io/lrauseo/agent-context-api:latest}
     mem_limit: ${CONTEXT_API_MEMORY_LIMIT:-384m}
     env_file: .env
     environment:

@@ -36,8 +36,8 @@ O serviço mantém /health, /v1/{operation}, o hostname context-api:8080, o sche
 
 1. Clone a branch/versão aprovada. Entre em `integrations/n8n`. Identifique a rede Docker existente à qual o container n8n está conectado (`docker network ls`, `docker inspect <container>`). Não altere o compose do n8n atual. Não publique a API, Postgres ou Redis na internet.
 2. Copie `.env.example` para `.env`, mantenha fora do Git (chmod 600), defina N8N_NETWORK e três segredos independentes hexadecimais de 32 bytes (`openssl rand -hex 32`). Configure PROJECTS_JSON com IDs permitidos. Use uma implantação separada para cada fronteira de confiança: tokens autorizam todos os projetos listados. Não compartilhe dados corporativos sem permissão.
-3. Execute `docker compose config --quiet`, `docker compose up -d --build`. O volume Postgres é separado do banco do n8n; Redis é cache descartável. O Compose provisiona o banco `agent_context` e o serviço aplica as migrations Flyway de [`src/main/resources/db/migration`](service/src/main/resources/db/migration) ao iniciar. O Flyway registra as versões em `agent_context.flyway_schema_history`. Em instalações anteriores, preserve o volume. A migration inicial é idempotente e registra a versão sem recriar tabelas existentes. Em um PostgreSQL externo, crie o banco previamente e habilite `vector` no schema `public` com um administrador caso o usuário da API não tenha essa permissão. O usuário da API precisa criar o schema quando ausente e ter permissões de DDL nele para aplicar migrations. Faça backups e fixe digests/versões antes de produção.
-4. O build da imagem roda os testes Maven. Verifique /health a partir da rede compartilhada. Execute o smoke **somente em uma implantação de teste com o projeto demo permitido**, pois ele grava fixtures sintéticas e mantém a revisão criada para inspeção:
+3. Execute `docker compose config --quiet`, `docker compose pull`, `docker compose up -d`. O volume Postgres é separado do banco do n8n; Redis é cache descartável. O Compose provisiona o banco `agent_context` e o serviço aplica as migrations Flyway de [`src/main/resources/db/migration`](service/src/main/resources/db/migration) ao iniciar. O Flyway registra as versões em `agent_context.flyway_schema_history`. Em instalações anteriores, preserve o volume. A migration inicial é idempotente e registra a versão sem recriar tabelas existentes. Em um PostgreSQL externo, crie o banco previamente e habilite `vector` no schema `public` com um administrador caso o usuário da API não tenha essa permissão. O usuário da API precisa criar o schema quando ausente e ter permissões de DDL nele para aplicar migrations. Faça backups e fixe digests/versões antes de produção.
+4. O CI da imagem roda os testes Maven e o Smoke HTTP em ambiente descartável antes de publicar. Verifique /health a partir da rede compartilhada. Execute o smoke **somente em uma implantação de teste com o projeto demo permitido**, pois ele grava fixtures sintéticas e mantém a revisão criada para inspeção:
 
    ```bash
    docker compose exec context-api java -cp '/app/app/*:/app/lib/main/*' io.lrsoftwares.context.Smoke
@@ -105,3 +105,47 @@ Por padrão PROJECTS_JSON contém somente demo e nenhuma conexão externa. Para 
 - `VectorSearchRepository`: SQL PostgreSQL/pgvector e snapshot local REPEATABLE READ; o upsert nativo permanece atômico. Não há dimensão vetorial fixa no ORM, preservando a configuração atual dos modelos.
 - `KnowledgeSearchService`, `TestEvidenceService` e `cache/`: regras, busca e Redis separados. O Flyway é o único responsável pelo DDL.
 - Os endpoints, chaves JSON, tabelas e workflows existentes não precisam de alterações. Execute `mvn -B verify` no serviço e o Smoke HTTP com PostgreSQL/pgvector e Redis antes de implantar; compare memória e inicialização com a imagem anterior.
+
+## CI/CD e imagem no GitHub Packages
+
+O workflow [n8n-context-image.yml](../../.github/workflows/n8n-context-image.yml) valida alterações da integração em pull requests. Push na `main`, tags `n8n-v*` e execução manual na `main` validam e publicam a imagem em `ghcr.io/lrauseo/agent-context-api`. Execução manual em outra branch apenas valida. Tags ignoram o filtro de caminhos do GitHub Actions.
+
+O Dockerfile executa `mvn verify`. Em seguida, o CI inicia PostgreSQL/pgvector e Redis isolados, espera `/health` e executa `Smoke`: autorização, escrita/leitura, busca, cache, invalidação, logs e evidências. Os containers e dados de teste são removidos ao final. O job de publicação recebe a mesma imagem validada como artifact temporário; não recompila. Plataforma inicial: `linux/amd64`.
+
+| Gatilho | Tags publicadas |
+| --- | --- |
+| Push ou execução manual na main | `latest`, `sha-<commit completo>` |
+| Tag `n8n-v1.0.0` | `1.0.0`, `sha-<commit completo>` |
+| Pull request / execução manual em outra branch | Nenhuma |
+
+A publicação usa o `GITHUB_TOKEN` automático, com `packages: write` apenas no job de publicação. Não é necessário cadastrar PAT para o CI. A imagem recebe o label OCI de origem do repositório no Dockerfile. Se o pacote já existir, conceda ao repositório acesso de escrita em **Package settings → Manage Actions access**.
+
+### Usar na VPS
+
+Após o primeiro workflow publicado, configure `CONTEXT_API_IMAGE` no `.env`. Para produção, prefira uma tag `sha-<commit completo>` ou digest, em vez de acompanhar `latest` automaticamente.
+
+Pacotes novos podem ser privados. Nesse caso, autentique o Docker com um PAT classic que tenha `read:packages`, usando `docker login ghcr.io -u lrauseo --password-stdin` e fornecendo o token pela entrada padrão. Outra opção é tornar o pacote público nas configurações do GitHub Packages. Não coloque o PAT no Compose ou no repositório.
+
+Dentro de `integrations/n8n`, com `.env` configurado:
+
+```bash
+docker compose config --quiet
+docker compose pull
+docker compose up -d
+```
+
+Para atualizar somente a API, preservando os serviços e o volume existentes:
+
+```bash
+docker compose pull context-api
+docker compose up -d --no-deps context-api
+docker compose logs --tail=100 context-api
+```
+
+Valide `/health` pela rede interna compartilhada com o n8n. Para rollback, restaure o valor anterior de `CONTEXT_API_IMAGE` e repita os comandos da API; alterações de banco exigem compatibilidade das migrations. Este pipeline entrega a imagem no registry; a atualização do Compose na VPS é manual.
+
+Para desenvolvimento com build local:
+
+```bash
+docker compose -f docker-compose.yml -f docker-compose.build.yml up -d --build
+```
