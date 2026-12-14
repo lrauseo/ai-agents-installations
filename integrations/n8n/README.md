@@ -32,6 +32,16 @@ A API roda em Temurin 27 com Quarkus REST, JDBC e Redis. O build Maven gera um f
 
 O serviço mantém /health, /v1/{operation}, o hostname context-api:8080, o schema existente e o contrato dos workflows. Ao atualizar um deploy existente, preserve o volume context-db e recrie apenas o serviço context-api com a imagem atualizada.
 
+### Build local
+
+Com o JDK 27 ativo, entre em `integrations/n8n/service` e execute:
+
+```powershell
+.\mvnw.cmd -B verify
+```
+
+No Linux ou macOS, use `sh ./mvnw -B verify`. O Maven Wrapper baixa o Maven 3.9.12 no primeiro uso, a mesma versão usada no Dockerfile.
+
 ## Instalação na VPS que já hospeda n8n
 
 1. Clone a branch/versão aprovada. Entre em `integrations/n8n`. Identifique a rede Docker existente à qual o container n8n está conectado (`docker network ls`, `docker inspect <container>`). Não altere o compose do n8n atual. Não publique a API, Postgres ou Redis na internet.
@@ -53,15 +63,15 @@ Pré-requisitos: versão do n8n com MCP Server Trigger v2, Call n8n Workflow Too
 
 ### Provisionamento por API (n8n recente)
 
-Crie uma chave da API no próprio n8n, com escopos mínimos para listar/criar projetos e workflows. Configure `N8N_URL` e `N8N_API_KEY` **no terminal local**, não em chat nem no Git. A partir de `integrations/n8n`, com JDK 27 e Maven, execute:
+Crie uma chave da API no próprio n8n, com escopos mínimos para listar/criar projetos e workflows. Configure `N8N_URL` e `N8N_API_KEY` **no terminal local**, não em chat nem no Git. A partir de `integrations/n8n`, com o JDK 27 ativo, execute:
 
 ```bash
-mvn -f service/pom.xml verify
+sh ./service/mvnw -f service/pom.xml verify
 java -cp "service/target/quarkus-app/app/*:service/target/quarkus-app/lib/main/*" io.lrsoftwares.context.Provision --dry-run
 java -cp "service/target/quarkus-app/app/*:service/target/quarkus-app/lib/main/*" io.lrsoftwares.context.Provision --project-only
 ```
 
-No PowerShell e CMD, use `;` no lugar de `:` entre as duas entradas do classpath.
+No PowerShell, use `.\service\mvnw.cmd -f service/pom.xml verify` para o build. No PowerShell e CMD, use `;` no lugar de `:` entre as duas entradas do classpath.
 
 Se o projeto já existir, use N8N_PROJECT_ID para selecioná-lo. No projeto, crie quatro credentials:
 - **Agent Context API Read** e **Agent Context API Write** (Header Auth; name Authorization; value Bearer <respectivo CONTEXT_*_TOKEN>).
@@ -104,4 +114,4 @@ Por padrão PROJECTS_JSON contém somente demo e nenhuma conexão externa. Para 
 - `entity/` e `repository/`: JPA + Hibernate ORM com Panache; chave composta existente e projeções tipadas de evidências.
 - `VectorSearchRepository`: SQL PostgreSQL/pgvector e snapshot local REPEATABLE READ; o upsert nativo permanece atômico. Não há dimensão vetorial fixa no ORM, preservando a configuração atual dos modelos.
 - `KnowledgeSearchService`, `TestEvidenceService` e `cache/`: regras, busca e Redis separados. O Flyway é o único responsável pelo DDL.
-- Os endpoints, chaves JSON, tabelas e workflows existentes não precisam de alterações. Execute `mvn -B verify` no serviço e o Smoke HTTP com PostgreSQL/pgvector e Redis antes de implantar; compare memória e inicialização com a imagem anterior.
+- Os endpoints, chaves JSON, tabelas e workflows existentes não precisam de alterações. Rode o build local com o Maven Wrapper e o Smoke HTTP com PostgreSQL/pgvector e Redis antes de implantar; compare memória e inicialização com a imagem anterior.
