@@ -35,6 +35,14 @@
         </dependency>
         <dependency>
             <groupId>io.quarkus</groupId>
+            <artifactId>quarkus-flyway</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.flywaydb</groupId>
+            <artifactId>flyway-database-postgresql</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>io.quarkus</groupId>
             <!-- Disponibiliza o cliente Redis injetado no serviço de persistência. -->
             <artifactId>quarkus-redis-client</artifactId>
         </dependency>
