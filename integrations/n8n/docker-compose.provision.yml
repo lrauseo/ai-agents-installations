@@ -1,0 +1,25 @@
+# Execute dentro de integrations/n8n. Este serviço roda o utilitário, sem iniciar a API.
+services:
+  context-provision:
+    image: ${CONTEXT_API_IMAGE:-ghcr.io/lrauseo/agent-context-api:latest}
+    env_file: .env
+    environment:
+      N8N_URL: ${N8N_URL:?configure a URL HTTPS do n8n}
+      N8N_API_KEY_FILE: /run/secrets/n8n-token
+    volumes:
+      - type: bind
+        source: /opt/certificados/n8n-token
+        target: /run/secrets/n8n-token
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ./workflows
+        target: /app/workflows
+        read_only: true
+        bind:
+          create_host_path: false
+    entrypoint: ["java", "-cp", "/app/app/*:/app/lib/main/*", "io.lrsoftwares.context.Provision"]
+    # Por padrão só valida JSON local. A importação é um comando explícito.
+    command: ["--dry-run"]
+    restart: "no"
