@@ -26,11 +26,12 @@ class ContextService {
     private final ContextMetrics metrics;
     private final ObjectMapper mapper;
     private final Adapters adapters;
+    private final SensitiveDataSanitizer sanitizer;
 
     @Inject
     ContextService(DataSource database, ContextWriteService writer, KnowledgeSearchService searchService,
                    TestEvidenceService evidenceService, ContextEntryRepository entries,
-                   ContextMetrics metrics, ObjectMapper mapper, Adapters adapters) {
+                   ContextMetrics metrics, ObjectMapper mapper, Adapters adapters, SensitiveDataSanitizer sanitizer) {
         this.database = database;
         this.writer = writer;
         this.searchService = searchService;
@@ -39,6 +40,7 @@ class ContextService {
         this.metrics = metrics;
         this.mapper = mapper;
         this.adapters = adapters;
+        this.sanitizer = sanitizer;
     }
 
     void checkDatabase() throws SQLException {
@@ -52,17 +54,28 @@ class ContextService {
 
     Map<String, Object> write(String kind, JsonNode payload, String project, String revision) {
         if (!enabled(payload, "approved")) throw ApiError.invalid("explicit approval required");
-        String source = Core.redact(field(payload, "source", 500, true));
-        String body = Core.redact(field(payload, "text", 8_000, true));
-        String key = kind.equals("test") ? evidenceService.testKey(payload) : field(payload, "key", 200, true);
-        Map<String, ?> metadata = kind.equals("test") ? evidenceService.testMetadata(payload) : Map.of();
+        // Valida limites e evidências originais antes de transformar o conteúdo.
+        field(payload, "source", 500, true);
+        field(payload, "text", 8_000, true);
+        String key = kind.equals("test") ? evidenceService.testKey(payload)
+                : SensitiveDataSanitizer.identifier(field(payload, "key", 200, true));
+        SensitiveDataSanitizer.identifier(project);
+        SensitiveDataSanitizer.identifier(revision);
+        if (kind.equals("test")) evidenceService.testMetadata(payload);
+        var sanitized = sanitizer.sanitize(payload);
+        JsonNode safe = sanitized.payload();
+        String source = safe.path("source").asText();
+        String body = safe.path("text").asText();
+        var metadata = new java.util.LinkedHashMap<String, Object>();
+        if (kind.equals("test")) metadata.putAll(evidenceService.testMetadata(safe));
+        metadata.put("sanitization", sanitized.audit());
         String embedding = Core.json(mapper, adapters.vector(body));
         // Embedding e validação ocorrem antes da abertura da transação JTA.
         writer.save(new ContextEntryId(project, revision, kind, key), source, body,
                 Core.json(mapper, metadata), embedding, adapters.modelId());
         metrics.metric(project, "writes", 1);
         return Map.of("stored", true, "project", project, "revision", revision, "kind", kind,
-                "key", key, "embedding_model", adapters.modelId());
+                "key", key, "embedding_model", adapters.modelId(), "sanitization", sanitized.audit());
     }
 
 

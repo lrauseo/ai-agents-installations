@@ -32,7 +32,7 @@ class KnowledgeSearchService {
     }
 
     Object search(String operation, JsonNode payload, String project, String revision) throws SQLException {
-        String query = field(payload, "query", 1000, false);
+        String query = Core.redact(field(payload, "query", 1000, false));
         List<String> kinds = switch (operation) {
             case "get_architecture_decisions" -> List.of("decision");
             case "get_known_issues" -> List.of("issue");
