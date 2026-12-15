@@ -36,6 +36,8 @@ class SensitiveDataSanitizerTest {
                 https://example.invalid/api?api_key=syntheticQuerySecret&limit=1
                 """;
         String safe = SensitiveDataSanitizer.redact(input);
+        assertFalse(SensitiveDataSanitizer.redact("Authorization=Bearer syntheticEqualsSecret")
+                .contains("syntheticEqualsSecret"));
         for (String value : new String[]{"synthetic secret", "escaped", "synthetic cli", "syntheticPassword",
                 "syntheticBearer", "syntheticSession", "syntheticOther", "syntheticUser", "syntheticUrlPassword",
                 "syntheticQuerySecret"}) assertFalse(safe.contains(value), safe);

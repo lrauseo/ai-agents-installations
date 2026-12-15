@@ -26,7 +26,7 @@ class SensitiveDataSanitizer {
             + "cookie|set-cookie|cpf|cnpj|email|e-mail|telefone|phone|nome|name|address|endereco|endereço";
     // Primeiro captura strings completas com escapes; só depois considera valores sem aspas.
     private static final Pattern ASSIGNMENT = Pattern.compile(
-            "(?iu)((?<![\\p{L}\\p{N}_-])[\"']?(?:" + KEYS + ")[\"']?\\s*[:=]\\s*)"
+            "(?iu)((?<![\\p{L}\\p{N}_-])[\"']?(?:" + KEYS + ")[\"']?\\s*[:=]\\s*(?:(?:bearer|basic)\\s+)?)"
                     + "(?:\"(?:\\\\.|[^\"\\\\])*\"|'(?:\\\\.|[^'\\\\])*'|[^\\s,;}]+)");
     private static final Pattern HEADER = Pattern.compile(
             "(?im)((?:proxy-authorization|authorization|set-cookie|cookie)\\s*:\\s*)[^\\r\\n]+");
