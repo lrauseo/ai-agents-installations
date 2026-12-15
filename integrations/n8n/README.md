@@ -160,3 +160,32 @@ Para desenvolvimento com build local:
 docker compose -f docker-compose.yml -f docker-compose.build.yml up -d --build
 ```
 - Os endpoints, chaves JSON, tabelas e workflows existentes não precisam de alterações. Rode o build local com o Maven Wrapper e o Smoke HTTP com PostgreSQL/pgvector e Redis antes de implantar; compare memória e inicialização com a imagem anterior.
+
+## Token do n8n em arquivo na VPS
+
+O provisionador aceita `N8N_API_KEY` ou `N8N_API_KEY_FILE`. Configure somente uma opção. O arquivo contém apenas a chave, sem `N8N_API_KEY=` e sem aspas. A leitura remove espaços e quebras de linha das extremidades; arquivo vazio, ilegível ou token com linhas internas causam erro sem imprimir o segredo.
+
+Para usar `/opt/certificados/n8n-token`, permita leitura ao UID 10001 da imagem, mantendo o conteúdo privado. Em um arquivo dedicado a esse serviço:
+
+```bash
+sudo chown 10001:10001 /opt/certificados/n8n-token
+sudo chmod 400 /opt/certificados/n8n-token
+```
+
+Defina `N8N_URL=https://meu-n8n.lr-softwares.com` no `.env`. Remova `N8N_API_KEY` se estiver definida. O Compose separado [docker-compose.provision.yml](docker-compose.provision.yml) monta o token somente para leitura e os JSON de workflows em `/app/workflows`. O arquivo precisa existir no host onde o Docker executa.
+
+Após publicar uma imagem contendo este suporte, dentro de `integrations/n8n`:
+
+```bash
+docker compose -f docker-compose.provision.yml pull
+docker compose -f docker-compose.provision.yml run --rm context-provision --dry-run
+docker compose -f docker-compose.provision.yml run --rm context-provision --project-only
+```
+
+O dry-run valida apenas os JSON, sem ler o token nem chamar o n8n. O comando project-only lê o arquivo e consulta/cria o projeto. Depois de configurar os IDs das credentials no `.env`, execute a importação:
+
+```bash
+docker compose -f docker-compose.provision.yml run --rm context-provision --include-write
+```
+
+A API de contexto não precisa da chave administrativa do n8n. Não adicione esse token ao serviço `context-api` nem altere seu entrypoint. Montar um arquivo não transforma seu conteúdo em variável automaticamente: neste caso, o próprio provisionador lê `N8N_API_KEY_FILE` e envia o conteúdo no header `X-N8N-API-KEY`.

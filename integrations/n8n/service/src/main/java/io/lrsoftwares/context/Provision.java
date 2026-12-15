@@ -41,7 +41,7 @@ public final class Provision {
                 || base.getQuery() != null || base.getFragment() != null) {
             throw new IllegalArgumentException("N8N_URL must be the trusted HTTPS instance URL");
         }
-        apiKey = required("N8N_API_KEY");
+        apiKey = SecretFiles.required("N8N_API_KEY");
     }
 
     public static void main(String[] args) throws Exception {
