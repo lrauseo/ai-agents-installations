@@ -26,12 +26,6 @@ import java.util.regex.Pattern;
 final class Core {
     private static final String WORD = "[\\p{L}\\p{N}_]";
     private static final Pattern TOKENS = Pattern.compile(WORD + "+");
-    private static final Pattern SECRET = Pattern.compile(
-            "(?i)(authorization\\s*[:=]\\s*(?:bearer\\s+|basic\\s+)?|(?:password|passwd|secret|token|api[_-]?key|client[_-]?secret|cookie)\\s*[:=]\\s*)[^\\s,;]+",
-            Pattern.UNICODE_CHARACTER_CLASS);
-    private static final Pattern JWT = Pattern.compile("\\beyJ[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+\\b");
-    private static final Pattern EMAIL = Pattern.compile("\\b[\\p{L}\\p{N}_.+-]+@[\\p{L}\\p{N}_.-]+\\.[A-Za-z]{2,}\\b");
-    private static final Pattern CPF = Pattern.compile("\\b(?:\\d{3}\\.\\d{3}\\.\\d{3}-\\d{2}|\\d{11})\\b");
     private static final Pattern ALERT = Pattern.compile("error|exception|fatal|warn|caused by|failed|timeout", Pattern.CASE_INSENSITIVE);
     private static final Pattern TIME = Pattern.compile(
             "\\b\\d{4}-\\d{2}-\\d{2}[T ]\\d{2}:\\d{2}:\\d{2}(?:[.,]\\d+)?(?:Z|[+-]\\d{2}:\\d{2})?");
@@ -109,10 +103,7 @@ final class Core {
     }
 
     static String redact(String text) {
-        String masked = SECRET.matcher(text).replaceAll("$1[REDACTED]");
-        masked = JWT.matcher(masked).replaceAll("[JWT]");
-        masked = EMAIL.matcher(masked).replaceAll("[EMAIL]");
-        return CPF.matcher(masked).replaceAll("[ID]");
+        return SensitiveDataSanitizer.redact(text);
     }
 
     static String truncate(String text, int limit) {

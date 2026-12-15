@@ -47,17 +47,25 @@ public final class Smoke {
         check(first.path("results").path(0).path("excerpt").asText().contains("Keycloak"), "Search did not find fixture");
         check(call("get_project_context", query, read, 200).path("cache_hit").asBoolean(), "Redis cache did not hit");
 
-        document.put("text", "Keycloak updated fixture");
+        document.put("text", "Keycloak updated fixture token=syntheticBodySecret email=synthetic@example.invalid");
         call("ingest_document", document, write, 200);
         var updated = call("get_project_context", query, read, 200);
         check(!updated.path("cache_hit").asBoolean()
                 && updated.path("results").path(0).path("excerpt").asText().contains("updated"), "Cache invalidation failed");
+        check(!updated.toString().contains("syntheticBodySecret")
+                && !updated.toString().contains("synthetic@example.invalid"), "Sensitive search result");
+        var cached = call("get_project_context", query, read, 200);
+        check(cached.path("cache_hit").asBoolean() && !cached.toString().contains("syntheticBodySecret"),
+                "Sensitive cache result");
+        var rejected = new LinkedHashMap<String, Object>(document);
+        rejected.put("text", "-----BEGIN PRIVATE KEY-----\nsyntheticPrivateKey");
+        call("ingest_document", rejected, write, 400);
 
         var logs = call("analyze_service_logs", Map.of("logs", "ERROR token=demoSecret\nERROR token=demoSecret"), read, 200);
         check(logs.path("groups").path(0).path("count").asInt() == 2 && !logs.toString().contains("demoSecret"), "Log redaction/grouping failed");
 
         var evidence = new LinkedHashMap<String, Object>(Map.of("source", "fixture", "text", "synthetic test result",
-                "command", "mvn test", "environment", "jdk27", "workspace", "a".repeat(64),
+                "command", "mvn test --token 'syntheticCommandSecret'", "environment", "jdk27 api_key=syntheticEnvironmentSecret", "workspace", "a".repeat(64),
                 "status", "PASS", "tests", 1, "exit_code", 0, "approved", true));
         check(call("save_test_evidence", evidence, write, 200).path("stored").asBoolean(), "Evidence write failed");
         check(call("get_test_evidence", evidence, read, 200).path("found").asBoolean(), "Evidence lookup failed");
@@ -68,6 +76,7 @@ public final class Smoke {
                 "text", "synthetic CI result", "approved", true), write, 200);
         evidence.put("workspace", "b".repeat(64));
         check(!call("get_test_evidence", evidence, read, 200).path("found").asBoolean(), "Fingerprint isolation failed");
+        verifyStoredRedaction();
         System.out.println("Smoke passed; synthetic fixtures remain in demo revision " + revision);
     }
 
@@ -82,6 +91,33 @@ public final class Smoke {
                 HttpResponse.BodySubscribers.limiting(HttpResponse.BodySubscribers.ofByteArray(), 2_000_000));
         check(response.statusCode() == expectedStatus, operation + " returned HTTP " + response.statusCode() + ", expected " + expectedStatus);
         return json.readTree(response.body());
+    }
+
+    /** Confere o dado persistido, não apenas a resposta HTTP já filtrada. */
+    private void verifyStoredRedaction() throws java.sql.SQLException {
+        String url = System.getenv().getOrDefault("DB_JDBC_URL",
+                "jdbc:postgresql://context-postgres:5432/agent_context");
+        String user = System.getenv().getOrDefault("CONTEXT_DB_USER", "context");
+        try (var connection = java.sql.DriverManager.getConnection(url, user, Provision.required("CONTEXT_DB_PASSWORD"));
+             var statement = connection.prepareStatement(
+                     "SELECT source, body, metadata::text FROM agent_context.entries WHERE project=? AND revision=?")) {
+            statement.setString(1, "demo");
+            statement.setString(2, revision);
+            try (var rows = statement.executeQuery()) {
+                int count = 0;
+                while (rows.next()) {
+                    count++;
+                    for (int column = 1; column <= 3; column++) {
+                        String stored = rows.getString(column);
+                        for (String secret : new String[]{"syntheticBodySecret", "synthetic@example.invalid",
+                                "syntheticCommandSecret", "syntheticEnvironmentSecret", "syntheticPrivateKey"}) {
+                            check(!stored.contains(secret), "Sensitive value reached PostgreSQL");
+                        }
+                    }
+                }
+                check(count >= 3, "Expected persisted smoke fixtures");
+            }
+        }
     }
 
     private static void check(boolean success, String message) {

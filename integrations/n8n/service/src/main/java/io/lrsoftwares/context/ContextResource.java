@@ -127,7 +127,7 @@ public class ContextResource {
             byte[] bytes = body == null ? new byte[0] : body.readNBytes(MAX_BODY + 1);
             if (bytes.length > MAX_BODY) throw new ApiError(413, "body too large");
             JsonNode payload = parse(bytes);
-            String project = field(payload, "project", 120, true);
+            String project = SensitiveDataSanitizer.identifier(field(payload, "project", 120, true));
             JsonNode config = projects.get(project);
             if (config == null) throw new ApiError(403, "project not registered");
             store.metric(project, "requests", 1);
@@ -137,7 +137,7 @@ public class ContextResource {
             } else if (operation.equals("analyze_service_logs")) {
                 result = adapters.logs(payload, config);
             } else {
-                String revision = field(payload, "revision", 128, true);
+                String revision = SensitiveDataSanitizer.identifier(field(payload, "revision", 128, true));
                 result = switch (operation) {
                     case "get_test_evidence" -> store.evidence(payload, project, revision);
                     case "get_git_context", "get_ci_context" -> adapters.git(operation, config, project, revision, store);

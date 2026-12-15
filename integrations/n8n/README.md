@@ -101,7 +101,7 @@ Por padrão PROJECTS_JSON contém somente demo e nenhuma conexão externa. Para 
 
 ## Operação e segurança
 
-- Nunca envie credenciais, dumps, CPF, dados de clientes ou logs brutos. O filtro é heurístico. Workflows desabilitam persistência de execuções para reduzir risco; confira comportamento na sua versão, logs do proxy, execução manual e política de retenção.
+- Evite enviar credenciais, dumps, dados de clientes ou logs brutos. A API aplica o sanitizador `sensitive-data-v1` nas novas escritas antes dos embeddings e da persistência, mas o filtro continua heurístico. Workflows desabilitam persistência de execuções para reduzir risco; confira comportamento na sua versão, logs do proxy, execução manual e política de retenção.
 - Escritas exigem token separado e approved=true; este campo é uma declaração do chamador, não prova de consentimento. Conecte o MCP de escrita apenas em sessões autorizadas. Os dados recuperados são referências não confiáveis (possível prompt injection).
 - Não use este serviço como multi-tenant hostil. Para isolamento real, instâncias/credenciais e DB roles separados. Limite chamadas no proxy, revise dependências/imagens, criptografe backups, retenha e exclua registros conforme política. Exclusão/expiração de memória é administrativa via SQL (não exposta ao agente). Após exclusão, incremente generation na mesma transação.
 - Métricas Redis podem sumir por eviction/restart. Compare tarefas equivalentes com/sem integração, qualidade, latência e créditos reais no painel de cada provedor. Não existe garantia de redução.
@@ -189,3 +189,19 @@ docker compose -f docker-compose.provision.yml run --rm context-provision --incl
 ```
 
 A API de contexto não precisa da chave administrativa do n8n. Não adicione esse token ao serviço `context-api` nem altere seu entrypoint. Montar um arquivo não transforma seu conteúdo em variável automaticamente: neste caso, o próprio provisionador lê `N8N_API_KEY_FILE` e envia o conteúdo no header `X-N8N-API-KEY`.
+
+## Sanitização de dados sensíveis
+
+O `SensitiveDataSanitizer` percorre objetos e arrays JSON, inclusive JSON válido dentro de campos de texto. Mascara campos sensíveis por nome e padrões textuais conhecidos: senhas, tokens, cabeçalhos Authorization/Cookie, credenciais em URLs, JWT, formatos de tokens de provedores, e-mails, CPF/CNPJ numéricos e telefones brasileiros com separadores. Campos estruturados de nome e endereço também são mascarados. Não há chamada a LLM ou serviço externo para essa proteção.
+
+A validação e sanitização acontecem antes de `Adapters.vector` e da transação que grava no PostgreSQL. Evidências persistem comandos e ambientes sanitizados; o identificador SHA da evidência continua sendo calculado dos campos originais, preservando o contrato de busca, sem persistir esses campos em claro. Consultas de busca passam pelo filtro textual antes do ranking. Logs compactados e mensagens de commit reutilizam o mesmo filtro.
+
+Chaves privadas PEM e dumps reconhecidos pelas assinaturas PostgreSQL/MySQL/COPY stdin/PGDMP são rejeitados com HTTP 400 e mensagem genérica. Identificadores de projeto, revisão e chave de registro que precisariam de redação são rejeitados em vez de modificados, evitando colisões. Dados estruturados com colisão de nomes após sanitização e profundidade acima de 32 também são rejeitados.
+
+Cada nova escrita retorna `sanitization` e persiste o relatório nos metadados: versão da política e contagens por categoria, sem os valores removidos. Essas contagens são diagnósticos da execução das regras, não quantidade de pessoas nem evidência de anonimização completa.
+
+Limitações: nomes e endereços em texto livre, segredos sem formato conhecido, conteúdo codificado/ofuscado e formatos não contemplados podem escapar; números técnicos podem gerar falsos positivos. Não existe garantia de detecção de todo dump ou dado pessoal. Os dados originais chegam à API e podem passar pelo n8n/proxy antes da sanitização: mantenha desabilitada a captura de corpos nessas camadas. Esta alteração não limpa registros, vetores, caches, logs ou backups anteriores. Para dados já existentes, planeje saneamento, reindexação e invalidação dos caches antes de considerá-los protegidos.
+
+Os testes cobrem objetos/arrays aninhados, JSON em texto, credenciais com espaços, documentos e telefones, rejeições e passagem de texto sanitizado ao adaptador de embeddings. O Smoke verifica a escrita/leitura e o cache HTTP e consulta diretamente as colunas de texto/metadados no PostgreSQL para procurar apenas os valores sintéticos de teste.
+
+Veja também a [avaliação de Quarkus LangChain4j](docs/quarkus-ai.md) para reduzir o código de integração de IA.
