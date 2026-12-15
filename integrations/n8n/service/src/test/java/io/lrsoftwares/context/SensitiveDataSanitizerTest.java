@@ -53,6 +53,8 @@ class SensitiveDataSanitizerTest {
 
     @Test
     void rejectsPrivateKeysAndRecognizedDatabaseDumpsWithGenericErrors() {
+        assertThrows(ApiError.class, () -> sanitizer.sanitize(json.valueToTree(
+                Map.of("-----BEGIN PRIVATE KEY-----", "synthetic"))));
         for (String input : new String[]{"-----BEGIN RSA PRIVATE KEY-----\nsyntheticKey",
                 "-- PostgreSQL database dump\nCOPY users FROM stdin;",
                 "-- MySQL dump 10.0\nsyntheticDump", "PGDMP syntheticDump"}) {

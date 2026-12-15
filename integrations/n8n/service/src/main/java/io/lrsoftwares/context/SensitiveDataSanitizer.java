@@ -133,6 +133,7 @@ class SensitiveDataSanitizer {
     }
 
     private static String text(String value, Map<String, Integer> counts) {
+        rejectProhibited(value);
         String safe = replace(HEADER, value, "$1[REDACTED]", "header", counts);
         safe = replace(CLI, safe, "$1[REDACTED]", "credential", counts);
         safe = replace(ASSIGNMENT, safe, "$1[REDACTED]", "credential", counts);
