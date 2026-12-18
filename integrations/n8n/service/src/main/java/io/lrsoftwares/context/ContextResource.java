@@ -22,8 +22,6 @@ import org.jboss.logging.Logger;
 
 import java.io.IOException;
 import java.io.InputStream;
-import java.nio.charset.StandardCharsets;
-import java.security.MessageDigest;
 import java.sql.SQLException;
 import java.util.Map;
 import java.util.Set;
@@ -59,8 +57,7 @@ public class ContextResource {
     private final Adapters adapters;
     private final ObjectMapper mapper;
     private final JsonNode projects;
-    private final byte[] readToken;
-    private final byte[] writeToken;
+    private final ContextAuth auth;
 
     // CDI monta o recurso e fornece as dependências. @ConfigProperty lê o valor
     // pelo SmallRye Config, inclusive de CONTEXT_READ_TOKEN, CONTEXT_WRITE_TOKEN e PROJECTS_JSON.
@@ -68,12 +65,10 @@ public class ContextResource {
     ContextResource(ContextService store, Adapters adapters, ObjectMapper mapper,
                     @ConfigProperty(name = "context.read.token") String readToken,
                     @ConfigProperty(name = "context.write.token") String writeToken,
+                    @ConfigProperty(name = "context.oauth.issuer") java.util.Optional<String> issuer,
+                    @ConfigProperty(name = "context.oauth.audience", defaultValue = "mcp-server") String audience,
                     @ConfigProperty(name = "projects.json", defaultValue = "{}") String projects) {
-        if (readToken.length() < 32 || writeToken.length() < 32 || readToken.equals(writeToken)) {
-            throw new IllegalArgumentException("Distinct read/write tokens of at least 32 characters required");
-        }
-        this.readToken = bearer(readToken);
-        this.writeToken = bearer(writeToken);
+        this.auth = new ContextAuth(readToken, writeToken, issuer.map(url -> ContextAuth.keycloak(url, audience)).orElse(null));
         this.store = store;
         this.adapters = adapters;
         this.mapper = mapper;
@@ -122,8 +117,7 @@ public class ContextResource {
         try {
             boolean write = WRITE_KINDS.containsKey(operation);
             if (!write && !READ_OPERATIONS.contains(operation)) throw new ApiError(404, "unknown operation");
-            byte[] supplied = authorization == null ? new byte[0] : authorization.getBytes(StandardCharsets.UTF_8);
-            if (!MessageDigest.isEqual(write ? writeToken : readToken, supplied)) throw new ApiError(401, "unauthorized");
+            auth.check(authorization, write);
             byte[] bytes = body == null ? new byte[0] : body.readNBytes(MAX_BODY + 1);
             if (bytes.length > MAX_BODY) throw new ApiError(413, "body too large");
             JsonNode payload = parse(bytes);
@@ -168,10 +162,6 @@ public class ContextResource {
         } catch (JacksonException e) {
             throw ApiError.invalid("invalid JSON");
         }
-    }
-
-    private static byte[] bearer(String token) {
-        return ("Bearer " + token).getBytes(StandardCharsets.UTF_8);
     }
 
     private static Response failure(int status, String reason) {

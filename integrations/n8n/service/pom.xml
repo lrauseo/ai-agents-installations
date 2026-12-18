@@ -24,6 +24,11 @@
     </dependencyManagement>
     <dependencies>
         <dependency>
+            <groupId>com.nimbusds</groupId>
+            <artifactId>nimbus-jose-jwt</artifactId>
+            <version>10.11.1</version>
+        </dependency>
+        <dependency>
             <groupId>io.quarkus</groupId>
             <!-- Registra as rotas Jakarta REST e serializa as respostas JSON com Jackson. -->
             <artifactId>quarkus-rest-jackson</artifactId>
