@@ -216,3 +216,7 @@ O MCP Server Trigger continua com Bearer Auth. A API interna aceita os tokens es
 4. Em um subworkflow de leitura, abra o HTTP Request **Context API**. Selecione **Generic Credential Type → OAuth2 API → Create new credential**. Use Client Credentials, Access Token URL `<issuer>/protocol/openid-connect/token`, Client ID e Client Secret do cliente de leitura, Authentication Body e Scope vazio. Mantenha URL e corpo originais. O provisionador continua usando Header Auth por padrão. Troque a credencial apenas nos nós desejados.
 5. Teste com o exemplo de `get_project_context` e um projeto cadastrado. Compare com o mesmo pedido via Header Auth. JWT inválido, expirado ou sem assinatura verificável retorna 401. JWT válido sem a role da operação retorna 403. A API verifica RS256, issuer, audiência, expiração, sub e typ Bearer. Escrita continua exigindo approved=true.
 6. Para reverter, restaure as credenciais Header Auth, remova o issuer e recrie o container da API.
+
+## Login Keycloak na entrada dos MCP Server Triggers
+
+Veja o [guia do gateway OAuth2](gateway/README.md) para aceitar login interativo e Bearer nas URLs públicas dos Triggers v2. A configuração é independente do OAuth2 da API interna.

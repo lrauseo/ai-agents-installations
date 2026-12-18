@@ -1,0 +1,13 @@
+services:
+  mcp-gateway:
+    build: ./gateway
+    restart: unless-stopped
+    environment:
+      MCP_PUBLIC_ORIGIN: ${MCP_PUBLIC_ORIGIN:?public HTTPS origin required}
+      MCP_N8N_ORIGIN: ${MCP_N8N_ORIGIN:-http://n8n:5678}
+      MCP_ISSUER: ${MCP_ISSUER:?Keycloak realm required}
+      MCP_TRIGGER_READ: ${MCP_TRIGGER_READ:?read Trigger credential required}
+      MCP_TRIGGER_WRITE: ${MCP_TRIGGER_WRITE:-}
+    networks: [n8n-shared]
+    ports:
+      - "127.0.0.1:8181:8080"
