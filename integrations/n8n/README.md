@@ -102,7 +102,7 @@ Por padrão PROJECTS_JSON contém somente demo e nenhuma conexão externa. Para 
 ## Operação e segurança
 
 - Evite enviar credenciais, dumps, dados de clientes ou logs brutos. A API aplica o sanitizador `sensitive-data-v1` nas novas escritas antes dos embeddings e da persistência, mas o filtro continua heurístico. Workflows desabilitam persistência de execuções para reduzir risco; confira comportamento na sua versão, logs do proxy, execução manual e política de retenção.
-- Escritas exigem token separado e approved=true; este campo é uma declaração do chamador, não prova de consentimento. Conecte o MCP de escrita apenas em sessões autorizadas. Os dados recuperados são referências não confiáveis (possível prompt injection).
+- Escritas exigem token de escrita ou JWT com a role `mcp-write` e approved=true; este campo é uma declaração do chamador, não prova de consentimento. Conecte o MCP de escrita apenas em sessões autorizadas. Os dados recuperados são referências não confiáveis (possível prompt injection).
 - Não use este serviço como multi-tenant hostil. Para isolamento real, instâncias/credenciais e DB roles separados. Limite chamadas no proxy, revise dependências/imagens, criptografe backups, retenha e exclua registros conforme política. Exclusão/expiração de memória é administrativa via SQL (não exposta ao agente). Após exclusão, incremente generation na mesma transação.
 - Métricas Redis podem sumir por eviction/restart. Compare tarefas equivalentes com/sem integração, qualidade, latência e créditos reais no painel de cada provedor. Não existe garantia de redução.
 - Testes locais e smoke devem ser executados antes da publicação; os templates não equivalem a deploy validado.
@@ -205,3 +205,14 @@ Limitações: nomes e endereços em texto livre, segredos sem formato conhecido,
 Os testes cobrem objetos/arrays aninhados, JSON em texto, credenciais com espaços, documentos e telefones, rejeições e passagem de texto sanitizado ao adaptador de embeddings. O Smoke verifica a escrita/leitura e o cache HTTP e consulta diretamente as colunas de texto/metadados no PostgreSQL para procurar apenas os valores sintéticos de teste.
 
 Veja também a [avaliação de Quarkus LangChain4j](docs/quarkus-ai.md) para reduzir o código de integração de IA.
+
+## OAuth2 opcional entre n8n e Quarkus
+
+O MCP Server Trigger continua com Bearer Auth. A API interna aceita os tokens estáticos existentes e, quando configurada, access tokens JWT do Keycloak no mesmo cabeçalho `Authorization: Bearer ...`. Sem issuer, somente os tokens estáticos funcionam.
+
+1. No Keycloak, crie as client roles `mcp-read` e `mcp-write` em `mcp-server`. Use clientes confidenciais com service accounts distintas para leitura e escrita. Em cada um, adicione o mapper Audience para `mcp-server` no access token e atribua à service account somente a role necessária. Confira o mapeamento de client roles em `resource_access.mcp-server.roles`.
+2. Preserve os dois tokens em `.env`. Descomente as variáveis OAuth de `.env.example` e use o issuer exato do realm (HTTPS, sem barra final). A API consulta as chaves públicas em `<issuer>/protocol/openid-connect/certs`. Garanta conectividade e confiança no certificado. O segredo OAuth fica nas credenciais do n8n.
+3. Para testar a versão local, execute em `integrations/n8n` o comando `docker compose -f docker-compose.yml -f docker-compose.build.yml up -d --build context-api`.
+4. Em um subworkflow de leitura, abra o HTTP Request **Context API**. Selecione **Generic Credential Type → OAuth2 API → Create new credential**. Use Client Credentials, Access Token URL `<issuer>/protocol/openid-connect/token`, Client ID e Client Secret do cliente de leitura, Authentication Body e Scope vazio. Mantenha URL e corpo originais. O provisionador continua usando Header Auth por padrão. Troque a credencial apenas nos nós desejados.
+5. Teste com o exemplo de `get_project_context` e um projeto cadastrado. Compare com o mesmo pedido via Header Auth. JWT inválido, expirado ou sem assinatura verificável retorna 401. JWT válido sem a role da operação retorna 403. A API verifica RS256, issuer, audiência, expiração, sub e typ Bearer. Escrita continua exigindo approved=true.
+6. Para reverter, restaure as credenciais Header Auth, remova o issuer e recrie o container da API.
